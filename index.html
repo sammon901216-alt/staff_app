@@ -45,19 +45,26 @@ th{font-size:13px;color:var(--mut);font-weight:600;white-space:nowrap}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .g2{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px}
 @media(max-width:900px){.g2{grid-template-columns:1fr}}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 [hidden]{display:none!important}
 .ts,.mshow{display:none}
 @media(max-width:700px){
  body{padding-bottom:74px}
- .top{padding:10px 0 0}.top .sub{font-size:11px;margin:0 0 2px}.top h1{font-size:18px}#logo{height:30px}
- #ctl{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0 10px}#ctl label{font-size:11px}#ctl select{min-width:0;width:100%;min-height:36px;font-size:14px}
- #ctl #reload,#ctl #lockBtn{min-height:34px;font-size:13px;padding:4px 10px}#loadMsg{grid-column:1/-1;font-size:11px}
+ .top{padding:8px 0 0}.top .sub{font-size:11px;margin:0}.top h1,#logo{display:none!important}
+ #ctl{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:6px 0 10px}
+ #ctl label{font-size:0;grid-column:span 3}#ctl label select{font-size:13px}
+ #ctl select{min-width:0;width:100%;min-height:34px;padding:4px 8px}
+ #ctl #reload{grid-column:span 2;min-height:34px;font-size:12px;padding:2px 4px}
+ #ctl #lockBtn{grid-column:span 1;min-height:34px;font-size:11px;padding:2px}
+ #loadMsg{display:none}
+ main .kpis{grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}main .kpi.big{grid-column:1/-1;order:-1}
+ main .kpi>span{font-size:12px}main .kpi small{font-size:11px;line-height:1.35}main .kpi b{font-size:19px}main .kpi.big b{font-size:30px}
  #tabs{position:fixed;left:0;right:0;bottom:0;z-index:15;background:#fff;border-top:1px solid var(--line);display:flex;gap:2px;padding:5px 4px calc(5px + env(safe-area-inset-bottom));overflow:hidden;box-shadow:0 -2px 10px rgba(0,0,0,.06)}
  #tabs button{flex:1 1 0;min-width:0;background:transparent;color:var(--mut);border-radius:10px;padding:9px 2px;font-size:13px;font-weight:600}
  #tabs button.on{background:var(--ai2);color:var(--ai)}
  #tabs .tl{display:none}#tabs .ts{display:inline}
  .mhide{display:none}.mshow{display:inline-flex}
- main{padding:14px 0 24px}h2{font-size:19px}.kpi{padding:10px 12px}.kpi b{font-size:22px}.kpi.big b{font-size:32px}
+ main{padding:10px 0 24px}h2{font-size:18px;margin:4px 0 6px}.kpi{padding:10px 11px}
  .rv{padding:10px}.rv td,.rv th{padding:5px 4px;font-size:12px}.rv .row input{width:100%!important}
  .dcard .g2{grid-template-columns:1fr!important}
 }
@@ -155,7 +162,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}tr.sel td{backg
 </div></header>
 <main class="wrap" id="main"><p id="bootMsg">데이터를 불러오는 중입니다…</p></main>
 <script>
-window.__VER='12/07-s';
+window.__VER='12/07-t';
 window.__showErr=function(t){var m=document.getElementById('main');if(m)m.innerHTML='<div style="border:2px solid #c2381a;border-radius:8px;padding:14px 16px;margin-top:10px"><b>화면을 여는 중 오류가 났습니다</b><p style="margin:6px 0">'+String(t).replace(/[<>&]/g,'')+'</p><p class="note">이 내용을 캡처해서 보내주세요. Apps Script 편집기 왼쪽 ‘실행’ 메뉴에서 getAll 실행 기록의 오류도 함께 보면 원인을 바로 찾을 수 있습니다.</p></div>'};
 window.addEventListener('error',function(e){var src='';try{var L=('<!DOCTYPE html>\n'+document.documentElement.outerHTML).split('\n');for(var k=Math.max(0,e.lineno-3);k<Math.min(L.length,e.lineno+1);k++)src+=(k+1)+': '+L[k].slice(0,300)+'\n'}catch(x){}window.__showErr('스크립트 오류: '+e.message+' (줄 '+e.lineno+', 화면 버전 '+(window.__VER||'?')+')');var m=document.getElementById('main');if(m&&src){var pre=document.createElement('pre');pre.style.cssText='white-space:pre-wrap;font-size:12px;background:#f1f3f8;padding:10px;border-radius:6px;margin-top:8px';pre.textContent=src;m.firstChild.appendChild(pre)}});
 window.addEventListener('unhandledrejection',function(e){window.__showErr('처리되지 않은 오류: '+(e.reason&&e.reason.message||e.reason))});
