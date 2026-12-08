@@ -275,7 +275,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}tr.sel td{backg
 </div></header>
 <main class="wrap" id="main"><p id="bootMsg">데이터를 불러오는 중입니다…</p></main>
 <script>
-window.__VER='12/09-e';
+window.__VER='12/09-f';
 window.__showErr=function(t){var m=document.getElementById('main');if(m)m.innerHTML='<div style="border:2px solid #c2381a;border-radius:8px;padding:14px 16px;margin-top:10px"><b>화면을 여는 중 오류가 났습니다</b><p style="margin:6px 0">'+String(t).replace(/[<>&]/g,'')+'</p><p class="note">이 내용을 캡처해서 보내주세요. Apps Script 편집기 왼쪽 ‘실행’ 메뉴에서 getAll 실행 기록의 오류도 함께 보면 원인을 바로 찾을 수 있습니다.</p></div>'};
 window.addEventListener('error',function(e){var src='';try{var L=('<!DOCTYPE html>\n'+document.documentElement.outerHTML).split('\n');for(var k=Math.max(0,e.lineno-3);k<Math.min(L.length,e.lineno+1);k++)src+=(k+1)+': '+L[k].slice(0,300)+'\n'}catch(x){}window.__showErr('스크립트 오류: '+e.message+' (줄 '+e.lineno+', 화면 버전 '+(window.__VER||'?')+')');var m=document.getElementById('main');if(m&&src){var pre=document.createElement('pre');pre.style.cssText='white-space:pre-wrap;font-size:12px;background:#f1f3f8;padding:10px;border-radius:6px;margin-top:8px';pre.textContent=src;m.firstChild.appendChild(pre)}});
 window.addEventListener('unhandledrejection',function(e){window.__showErr('처리되지 않은 오류: '+(e.reason&&e.reason.message||e.reason))});
@@ -627,6 +627,9 @@ function mAgg(L){const g=L.filter(x=>!x.none),sm=f=>g.reduce((a,x)=>a+(+f(x)||0)
  return{n:g.length,S:sm(x=>x.F.S),A:sm(x=>x.cA),F:sm(x=>x.cF),L:sm(cumL),E:sm(x=>x.reg+x.apAmt),T:sm(x=>x.trend),CC:sm(x=>x.cum.cost),AC:sm(x=>x.cum.hasC?x.cA:0),nC:g.filter(x=>x.cum.hasC).length,hasC:g.some(x=>x.cum.hasC),D:Math.max(0,...g.map(x=>x.last>=0?x.days[x.last].d:0))}}
 const logoOf=bd=>{const b=(D.brands||[]).find(x=>String(x['브랜드'])===String(bd));const v=b?String(b['로고']||''):'';return v.startsWith('data:image')?v:''};
 const logoImg=(bd,h,cls)=>{const v=logoOf(bd);return v?`<img src="${esc(v)}" alt="" class="${cls||'blogo'}" style="height:${h}px">`:''};
+function acRender(){const y=window.scrollY;V.open=V.open||{};V.open.brand=true;const old=document.querySelector('details.sec[data-sec="brand"]');
+ if(old){const t=document.createElement('div');t.innerHTML=brandSecHtml();const nw=t.querySelector('details.sec[data-sec="brand"]');if(nw){old.replaceWith(nw);window.scrollTo(0,y);return}}
+ render();window.scrollTo(0,y)}
 const ACR={admin:'본사임원 (HQ)',brand:'브랜드관리자 (SV)',store:'지점관리자 (BM)'};
 function brandSecHtml(){const BR=(D.brands||[]).map(b=>String(b['브랜드'])),bsOf=bd=>D.branches.filter(b=>String(b['브랜드']||'')===bd);
  const un=D.branches.filter(b=>!BR.includes(String(b['브랜드']||'')));
@@ -1886,12 +1889,12 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button,tr.
   const pos=await new Promise(res=>navigator.geolocation.getCurrentPosition(p=>res(p),e=>res({err:e}),{enableHighAccuracy:true,timeout:15000,maximumAge:0}));
   if(pos.err){b.disabled=false;b.textContent=t0;toast(pos.err.code===1?'위치 권한을 허용해 주세요 (설정 → 브라우저/앱 → 위치)':'위치를 받지 못했습니다. 실외나 창가에서 다시 눌러 주세요');return}
   try{const r=await ADM('mgrPunch',br,nm,type,pos.coords.latitude,pos.coords.longitude,pos.coords.accuracy);await loadAll();toast(`${nm} ${type} ${r.time} 기록 (매장에서 ${r.dist}m)`);mReport()}catch(er){b.disabled=false;b.textContent=t0;toast(String(er&&er.message||er).replace(/^Error:\s*/,''))}return}
- if(b.dataset.acs){V.acs=b.dataset.acs;V.acEd='';render();return}
- if(b.dataset.aced){V.acEd=b.dataset.aced;render();const f=document.querySelector('.acf');if(f)f.scrollIntoView({block:'center'});return}
- if(b.id==='acNew'){V.acEd='';render();return}
- if(b.dataset.acdel){const a=(D.accts||[]).find(x=>x.id===b.dataset.acdel);if(!a||!confirm(`${a.name} 담당자 계정을 삭제할까요? 이 사람은 더 이상 로그인할 수 없습니다.`))return;b.disabled=true;try{await ADM('delAcct',a.id);await loadAll();V.acEd='';toast(`${a.name} 계정 삭제`);render()}catch(er){toast(String(er&&er.message||er).replace(/^Error:\s*/,''));b.disabled=false}return}
- if(b.dataset.shdel){if(!confirm('예전 공용 암호를 지울까요? 이 암호로는 더 이상 로그인할 수 없습니다.'))return;b.disabled=true;try{await ADM('delSharedPin',b.dataset.shdel);await loadAll();toast('공용 암호를 지웠습니다');render()}catch(er){toast(String(er&&er.message||er).replace(/^Error:\s*/,''));b.disabled=false}return}
- if(b.id==='acSave'){const[role,scope]=(V.acs||'admin|').split('|'),o={id:V.acEd||'',role,scope,name:$('ac_name').value,grade:$('ac_grade').value,phone:$('ac_phone').value,pw:$('ac_pw').value};b.disabled=true;try{await ADM('saveAcct',o);await loadAll();toast(`${o.name} ${V.acEd?'수정':'추가'}했습니다`);V.acEd='';render()}catch(er){toast(String(er&&er.message||er).replace(/^Error:\s*/,''));b.disabled=false}return}
+ if(b.dataset.acs){V.acs=b.dataset.acs;V.acEd='';acRender();return}
+ if(b.dataset.aced){V.acEd=b.dataset.aced;acRender();const f=document.querySelector('.acf');if(f)f.scrollIntoView({block:'nearest'});return}
+ if(b.id==='acNew'){V.acEd='';acRender();return}
+ if(b.dataset.acdel){const a=(D.accts||[]).find(x=>x.id===b.dataset.acdel);if(!a||!confirm(`${a.name} 담당자 계정을 삭제할까요? 이 사람은 더 이상 로그인할 수 없습니다.`))return;b.disabled=true;try{await ADM('delAcct',a.id);await loadAll();V.acEd='';toast(`${a.name} 계정 삭제`);acRender()}catch(er){toast(String(er&&er.message||er).replace(/^Error:\s*/,''));b.disabled=false}return}
+ if(b.dataset.shdel){if(!confirm('예전 공용 암호를 지울까요? 이 암호로는 더 이상 로그인할 수 없습니다.'))return;b.disabled=true;try{await ADM('delSharedPin',b.dataset.shdel);await loadAll();toast('공용 암호를 지웠습니다');acRender()}catch(er){toast(String(er&&er.message||er).replace(/^Error:\s*/,''));b.disabled=false}return}
+ if(b.id==='acSave'){const[role,scope]=(V.acs||'admin|').split('|'),o={id:V.acEd||'',role,scope,name:$('ac_name').value,grade:$('ac_grade').value,phone:$('ac_phone').value,pw:$('ac_pw').value};b.disabled=true;try{await ADM('saveAcct',o);await loadAll();toast(`${o.name} ${V.acEd?'수정':'추가'}했습니다`);V.acEd='';acRender()}catch(er){toast(String(er&&er.message||er).replace(/^Error:\s*/,''));b.disabled=false}return}
  if(b.dataset.afx){V.afx=V.afx===b.dataset.afx?'':b.dataset.afx;const y=window.scrollY;mReport();window.scrollTo(0,y);return}
  if(b.dataset.afgo){const[mode,nm,oth]=b.dataset.afgo.split('|'),br=V.br==='*'?brsOfBrand()[0]:V.br,T=attToday(br),x=T.L.find(q=>q.nm===nm)||{};
   const msg={extra:`${nm} 님 오늘 근무를 스케줄에 추가할까요?`,swap:`${nm} 님이 ${oth} 님 대신 근무한 것으로 바꿀까요? ${oth} 님은 오늘 휴무가 됩니다.`,absent:`${nm} 님을 오늘 결근으로 기록할까요?`,off:`${nm} 님 오늘을 휴무로 바꿀까요?`}[mode];if(!confirm(msg))return;
