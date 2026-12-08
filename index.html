@@ -118,6 +118,7 @@ html.m body.wiz #ctl{display:none}html.m body.wiz .top{padding-bottom:6px}
 .mbar{display:flex;align-items:center;gap:6px;margin:0 0 10px}.mbar .sp{flex:1}.mbar button{min-height:32px}
 .mnote{margin-top:5px;font-size:13px}.mnote .s{min-height:24px;padding:0 6px;font-size:11px}
 .mh{margin:18px 0 6px;font-size:15px;display:flex;align-items:center;gap:6px}
+.mrow.mute b,.mrow.mute small{color:var(--mut)}
 .mbox{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .mrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 13px;border-top:1px solid var(--line)}
 .mrow:first-child{border-top:0}.mrow[data-mbr],.mrow[data-mbrand],.mrow[data-mgo],.kpi[data-mgo],.mtodo{cursor:pointer}
@@ -251,7 +252,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}tr.sel td{backg
 </div></header>
 <main class="wrap" id="main"><p id="bootMsg">데이터를 불러오는 중입니다…</p></main>
 <script>
-window.__VER='12/08-v';
+window.__VER='12/08-w';
 window.__showErr=function(t){var m=document.getElementById('main');if(m)m.innerHTML='<div style="border:2px solid #c2381a;border-radius:8px;padding:14px 16px;margin-top:10px"><b>화면을 여는 중 오류가 났습니다</b><p style="margin:6px 0">'+String(t).replace(/[<>&]/g,'')+'</p><p class="note">이 내용을 캡처해서 보내주세요. Apps Script 편집기 왼쪽 ‘실행’ 메뉴에서 getAll 실행 기록의 오류도 함께 보면 원인을 바로 찾을 수 있습니다.</p></div>'};
 window.addEventListener('error',function(e){var src='';try{var L=('<!DOCTYPE html>\n'+document.documentElement.outerHTML).split('\n');for(var k=Math.max(0,e.lineno-3);k<Math.min(L.length,e.lineno+1);k++)src+=(k+1)+': '+L[k].slice(0,300)+'\n'}catch(x){}window.__showErr('스크립트 오류: '+e.message+' (줄 '+e.lineno+', 화면 버전 '+(window.__VER||'?')+')');var m=document.getElementById('main');if(m&&src){var pre=document.createElement('pre');pre.style.cssText='white-space:pre-wrap;font-size:12px;background:#f1f3f8;padding:10px;border-radius:6px;margin-top:8px';pre.textContent=src;m.firstChild.appendChild(pre)}});
 window.addEventListener('unhandledrejection',function(e){window.__showErr('처리되지 않은 오류: '+(e.reason&&e.reason.message||e.reason))});
@@ -303,7 +304,7 @@ let D=null,C=null,G=[],SAL={},SERR={},SSRC={};
 const V={view:'now',ym:null,br:null,draft:null,rf:{st:'대기'}};
 
 /* ================= 계산 엔진 ================= */
-const load=()=>1+(C.ins+C.ret)/100;
+const load=()=>1+C.ins/100,retR=()=>C.ret/100;
 const nz=(v,d)=>v===''||v==null||isNaN(+v)?d:+v;
 function brRec(br){const r=D.branches.find(x=>x['지점']===br)||{};return{'지점':br,area:nz(r['면적(평)'],0),seats:nz(r['좌석수'],0),mh0:nz(r['홀최소_평일'],1),mh1:nz(r['홀최소_주말'],2),mk0:nz(r['주방최소_평일'],2),mk1:nz(r['주방최소_주말'],3),mh:dayArr(r['홀최소_요일'],nz(r['홀최소_평일'],1),nz(r['홀최소_주말'],2)),mk:dayArr(r['주방최소_요일'],nz(r['주방최소_평일'],2),nz(r['주방최소_주말'],3))}}
 function dayArr(v,wd,we){const a=String(v??'').split(/[|,\s]+/).filter(x=>x!=='').map(Number);return Array.from({length:8},(_,i)=>isFinite(a[i])?a[i]:(i<5?wd:we))}
@@ -478,14 +479,23 @@ function mon(br,ym){
  let last=-1;act.forEach((v,i)=>{if(v!=null)last=i});
  let cA=0,cF=0,cnt=0;act.forEach((v,i)=>{if(v!=null){cA+=v;cF+=F.daily[i];cnt++}});
  const err=cF?cA/cF-1:NaN,trend=cF?F.S*cA/cF:F.S;
- const ptc=ptMonth(br,F.cal).cost;const reg=(roster(br).length?rosterCost(br):plan(br,ym,pr).toCost)+ptc;
+ const cal=F.cal,RO=roster(br),SR=schedRows(br,ym),Lf=load(),rf=retR();
+ const ptD=cal.days.map(()=>0);ptsOf(br).filter(p=>p.name&&p.days&&isFinite(hm(p.st))&&isFinite(hm(p.en))).forEach(p=>cal.days.forEach((x,i)=>{if(ptWorks(p,x))ptD[i]+=ptHrs(p)*p.rate*C.ptCoef}));
+ const ptc=ptD.reduce((a,v)=>a+v,0);
+ const aR=(D.att||[]).filter(r=>r['지점']===br&&String(r['날짜']).slice(0,7)===ym&&r['구분']==='출근'),aSet=new Set(aR.map(r=>r['이름']+'|'+r['날짜'])),aFrom=aR.length?aR.map(r=>String(r['날짜'])).sort()[0]:'';
+ const wP=cal.days.map(()=>0),wA=cal.days.map(()=>0),rP=cal.days.map(()=>0),rA=cal.days.map(()=>0);
+ if(RO.length)RO.forEach(e=>{const sal=+e['세전월급']||0;if(!sal)return;const sr=SR.find(x=>x.name===e['이름']);let d=sr?sr.codes.slice(0,n).map(duty):null,wc=d?d.reduce((a,v)=>a+v,0):0;if(!wc){d=cal.days.map(()=>1);wc=n}
+  d.forEach((v,i)=>{if(!v)return;const w=sal*Lf/wc*v,r0=sal*rf/wc*v,ds=dstr(ym,i+1),ok=!sr||!aFrom||ds<aFrom||aSet.has(e['이름']+'|'+ds);wP[i]+=w;rP[i]+=r0;if(ok){wA[i]+=w;rA[i]+=r0}})});
+ else{const tc=plan(br,ym,pr).toCost/n;cal.days.forEach((_,i)=>{wP[i]=wA[i]=tc})}
+ const reg=wP.reduce((a,v)=>a+v,0)+ptc,retT=rP.reduce((a,v)=>a+v,0);
  const rq=reqsOf(br,ym),appr=rq.filter(r=>r['상태']==='승인'),pend=rq.filter(r=>r['상태']==='대기');
  const apAmt=appr.reduce((s,r)=>s+(+r['금액']||0),0),pdAmt=pend.reduce((s,r)=>s+(+r['금액']||0),0);
  const nonByDay=F.cal.days.map(x=>appr.filter(r=>r['사용일']===dstr(ym,x.d)).reduce((s,r)=>s+(+r['금액']||0),0));
- const regDay=reg/n;let cumL=0,cumS=0;
- const days=F.cal.days.map((x,i)=>{const L=regDay+nonByDay[i];cumL+=L;if(act[i]!=null)cumS+=act[i];return{...x,f:F.daily[i],a:act[i],src:src[i],L,non:nonByDay[i],r:act[i]?L/act[i]:NaN,cr:i<=last&&cumS?cumL/cumS:NaN}});
+ let cumL=0,cumS=0,cW=0,cP=0,cN=0,cR=0;
+ const days=F.cal.days.map((x,i)=>{const past=i<=last,w=past?wA[i]:wP[i],L=w+ptD[i]+nonByDay[i];cumL+=L;if(past){cW+=w;cP+=ptD[i];cN+=nonByDay[i];cR+=rA[i]}if(act[i]!=null)cumS+=act[i];return{...x,f:F.daily[i],a:act[i],src:src[i],L,w,pt:ptD[i],ret:past?rA[i]:rP[i],non:nonByDay[i],r:act[i]?L/act[i]:NaN,cr:i<=last&&cumS?cumL/cumS:NaN}});
+ const cum={w:cW,pt:cP,non:cN,ret:cR,L:cW+cP+cN,att:aFrom};
  const budgetT=trend*C.rate/100,remain=budgetT-reg-apAmt;
- return{br,pr,F,n,ptc,act,last,cnt,cA,cF,err,trend,reg,apAmt,pdAmt,pend,appr,rq,days,budgetT,remain,
+ return{br,pr,F,n,ptc,retT,cum,act,last,cnt,cA,cF,err,trend,reg,apAmt,pdAmt,pend,appr,rq,days,budgetT,remain,
   planRatio:(reg+apAmt)/(F.S||1),endRatio:(reg+apAmt)/(trend||1),nowRatio:last>=0&&cA?days[last].cr:NaN};
 }
 
@@ -584,6 +594,9 @@ async function doLogin(pick){const E=(V.lgMode||(()=>{try{return localStorage.ge
 async function doLogout(){try{await RUN('logout',TOKEN)}catch(e){}setTok(null);V.draft=null;V.q=null;V.view='now';SAL={};['sv','stCat','stOpen','stQ','attCat','attOpen','attGridOpen','attQ','attEd','mf','mf2','mq','mqOpen','msc','lastDec','mAll','payYm'].forEach(k=>delete V[k]);await loadAll();renderLogin();lgMode()}
 
 /* ---- 폰 홈 ---- */
+function costMix(M){const c=M.cum,r=(t,sub,a,b,cl)=>`<div class="mrow${cl?' '+cl:''}"><div><b>${t}</b>${sub?`<small class="d">${sub}</small>`:''}</div><div class="mr" style="text-align:right"><b>${man(a)}</b><small style="display:block">월말 ${man(b)}</small></div></div>`;
+ const basis=c.att?`스케줄 근무일로 일할 · ${+c.att.slice(8)}일부터 출근기록 기준`:'스케줄 근무일로 일할 계산';
+ return`<div class="mbox">${r('정규직',`4대보험 포함 · ${basis}`,c.w,M.reg-M.ptc)}${r('파트타이머',`근무한 날만 · 시급×시간×${C.ptCoef}`,c.pt,M.ptc)}${r(`일당·파출·세척 (승인 ${M.appr.length}건)`,'사용일이 지난 것만',c.non,M.apAmt)}${r('인건비 합계','인건비율 계산에 쓰는 금액',c.L,M.reg+M.apAmt)}${r('퇴직적립 (별도)',`세전급여 × ${C.ret}% · 미래 지출 대비, 인건비율에서 제외`,c.ret,M.retT,'mute')}</div>`}
 function mAgg(L){const g=L.filter(x=>!x.none),sm=f=>g.reduce((a,x)=>a+(+f(x)||0),0),cumL=x=>x.last>=0?x.days.slice(0,x.last+1).reduce((a,d)=>a+d.L,0):0;
  return{n:g.length,S:sm(x=>x.F.S),A:sm(x=>x.cA),F:sm(x=>x.cF),L:sm(cumL),E:sm(x=>x.reg+x.apAmt),T:sm(x=>x.trend)}}
 function mBig(r,sub){const l=lvOf(r);return`<div class="kpi big ${l?'L-'+l.k:'hl'}"><span>월말 예상 인건비율${l?(l.k==='wrn'?'<i class="lvw">WARNING</i>':` · ${l.t}`):''}</span><b>${isFinite(r)?pct(r):'—'}</b><small>${sub}</small></div>`}
@@ -632,10 +645,10 @@ function mBranch(M){
  const cumL=M.last>=0?M.days.slice(0,M.last+1).reduce((a,d)=>a+d.L,0):0,er=M.endRatio;
  const lastD=M.last>=0?M.days[M.last].d:0;
  h+=`<p class="note" style="margin:-4px 0 8px">${lastD?`${lastD}일까지 매출 반영`:'아직 실매출 없음'} · 계획 ${esc(M.pr.status)}${SERR[br]?' · <span class="tag bad">매출일보 연동 오류</span>':''}</p>`;
- h+=`<div class="kpis">${mBig(er,isAdm()?`월말 예상 인건비 ${man(M.reg+M.apAmt)} · 기준 ${C.rate}%`:`기준 ${C.rate}% · ${er>lim?'+':''}${((er-lim)*100).toFixed(1)}%p`)}
+ h+=`<div class="kpis">${mBig(er,isAdm()?`월말 예상 인건비 ${man(M.reg+M.apAmt)} · 기준 ${C.rate}% · 퇴직적립 별도`:`기준 ${C.rate}% · ${er>lim?'+':''}${((er-lim)*100).toFixed(1)}%p`)}
   <div class="kpi"><span>예상 월매출</span><b>${man(M.F.S)}</b><small>추세 ${man(M.trend)} · ${M.cnt?sgn(M.err):'—'}</small></div>
   <div class="kpi"><span>누적 매출</span><b>${man(M.cA)}</b><small>${M.cnt}일 · 계획 대비 ${M.cF?sgn(M.cA/M.cF-1):'—'}</small></div>
-  <div class="kpi"><span>누적 인건비율</span><b>${M.cA?pct(cumL/M.cA):'—'}</b><small>${isAdm()?man(cumL):(l0=>l0?l0.t:'')(lvOf(M.cA?cumL/M.cA:NaN))}</small></div>
+  <div class="kpi"><span>누적 인건비율</span><b>${M.cA?pct(cumL/M.cA):'—'}</b><small>${isAdm()?`${man(cumL)} · ${M.cnt}일까지 쓴 금액`:(l0=>l0?l0.t:'')(lvOf(M.cA?cumL/M.cA:NaN))}</small></div>
   ${isAdm()?`<div class="kpi"><span>비정규 잔여예산</span><b style="color:${M.remain<0?'var(--bad)':'inherit'}">${man(M.remain)}</b><small>승인 ${man(M.apAmt)} · 대기 ${man(M.pdAmt)}</small></div>`:`<div class="kpi" data-mgo="req"><span>일당·파출 요청</span><b>승인 ${M.appr.length}건</b><small>검토 중 ${M.pend.length}건 ›</small></div>`}
  </div>`;
  const mx=Math.max(...M.days.map(x=>Math.max(x.f,x.a||0)),1);
@@ -645,7 +658,7 @@ function mBranch(M){
  if(D.today.slice(0,7)===ym){const LS=liveSched(br,ym),i=+D.today.slice(8)-1;
   if(LS){const rs=LS.rows.filter(r=>!r.quit&&duty(r.codes[i])>0),hall=rs.filter(r=>r.dept==='hall'),kit=rs.filter(r=>r.dept==='kit');
    h+=`<h3 class="mh">오늘 근무 <small style="font-weight:400">${+D.today.slice(5,7)}/${+D.today.slice(8)}</small></h3><div class="mbox"><div class="mrow" data-mgo="sched"><div><b>홀 ${hall.length}명 · 주방 ${kit.length}명</b><small class="d">${esc(rs.slice(0,8).map(r=>r.name).join(', '))}${rs.length>8?' 외':''}</small></div><div class="mr"><small>스케줄 ›</small></div></div></div>`}}
- if(isAdm()){h+=`<h3 class="mh">이번 달 인건비 구성</h3><div class="mbox"><div class="mrow"><div><b>정규직</b></div><b>${man(M.reg-M.ptc)}</b></div><div class="mrow"><div><b>고정 파트타이머</b></div><b>${man(M.ptc)}</b></div><div class="mrow"><div><b>승인 비정규 ${M.appr.length}건</b></div><b>${man(M.apAmt)}</b></div></div>`}
+ if(isAdm())h+=`<h3 class="mh">이번 달 인건비 구성 <small style="font-weight:400">${M.cnt}일까지 쓴 금액 · 월말 예상</small></h3>`+costMix(M);
  // 내 요청 (최근)
  const R=[...M.rq.map(r=>({t:r['요청일시'],d:r['사용일'],k:`${r['유형']} · ${r['부서']}`,st:r['상태']})),...(D.leaves||[]).filter(x=>x['지점']===br&&String(x['날짜']).slice(0,7)===ym).map(x=>({t:x['입력일시'],d:x['날짜'],k:`휴무 · ${x['이름']}`,st:lvSt(x)}))].sort((a,b)=>String(b.t).localeCompare(String(a.t))).slice(0,5);
  if(R.length)h+=`<h3 class="mh">${isAdm()?'최근 요청':'내 요청'}</h3><div class="mbox">${R.map(r=>`<div class="mrow" data-mgo="req"><div><b>${esc(String(r.d).slice(5).replace('-','/'))} ${esc(r.k)}</b><small class="d">요청 ${esc(String(r.t).slice(5,16))}</small></div><span class="tag ${r.st==='승인'?'ok':r.st==='반려'?'bad':'warn'}">${r.st==='대기'?'검토 중':esc(r.st)}</span></div>`).join('')}</div>`;
@@ -1162,12 +1175,15 @@ function rNow(){
    <div class="panel"><div class="form"><label>날짜<input type="date" id="ms_d" value="${esc(dstr(ym,Math.min(M.n,(M.last>=0?M.last+2:1))))}"></label><label>매출(원)<input type="number" id="ms_v" step="1000"></label><label>비고<input id="ms_m" placeholder="예: 매출일보 누락"></label><button id="ms_save" type="button">저장</button></div>
    <p class="note">수기 입력값이 매출일보 연동값보다 우선합니다. 매출을 비우고 저장하면 수기값이 지워집니다.</p></div>`:''}
    ${isAdm()?`<h3>이번 달 인건비 구성</h3><table><tbody>
-    <tr><td>정규직 (재직 ${roster(M.br).length}명 · 급여×${load().toFixed(2)})</td><td class="num">${man(M.reg-M.ptc)}</td></tr>
-    <tr><td>파트타이머 고정 근무 (시급×시간×${C.ptCoef})</td><td class="num">${man(M.ptc)}</td></tr>
-    <tr><td>승인된 비정규 (${M.appr.length}건)</td><td class="num">${man(M.apAmt)}</td></tr>
-    <tr><td>승인 대기 (${M.pend.length}건)</td><td class="num">${man(M.pdAmt)}</td></tr>
-    <tr><td><b>적정 인건비 (추세매출 × ${C.rate}%)</b></td><td class="num"><b>${man(M.budgetT)}</b></td></tr>
-    <tr><td>계획 당시 적정 인건비</td><td class="num">${man(M.F.budget)}</td></tr></tbody></table>`:''}
+    <tr><th></th><th class="num">${M.cnt}일까지 쓴 금액</th><th class="num">월말 예상</th></tr>
+    <tr><td>정규직 (재직 ${roster(M.br).length}명 · 급여×${load().toFixed(2)} · 근무일 일할${M.cum.att?` · ${+M.cum.att.slice(8)}일부터 출근기록`:''})</td><td class="num">${man(M.cum.w)}</td><td class="num">${man(M.reg-M.ptc)}</td></tr>
+    <tr><td>파트타이머 (근무한 날 · 시급×시간×${C.ptCoef})</td><td class="num">${man(M.cum.pt)}</td><td class="num">${man(M.ptc)}</td></tr>
+    <tr><td>승인된 일당·파출·세척 (${M.appr.length}건)</td><td class="num">${man(M.cum.non)}</td><td class="num">${man(M.apAmt)}</td></tr>
+    <tr><td><b>인건비 합계</b></td><td class="num"><b>${man(M.cum.L)}</b></td><td class="num"><b>${man(M.reg+M.apAmt)}</b></td></tr>
+    <tr><td style="color:var(--mut)">퇴직적립 (별도 · 인건비율 제외 · 급여×${C.ret}%)</td><td class="num" style="color:var(--mut)">${man(M.cum.ret)}</td><td class="num" style="color:var(--mut)">${man(M.retT)}</td></tr>
+    <tr><td>승인 대기 (${M.pend.length}건)</td><td></td><td class="num">${man(M.pdAmt)}</td></tr>
+    <tr><td><b>적정 인건비 (추세매출 × ${C.rate}%)</b></td><td></td><td class="num"><b>${man(M.budgetT)}</b></td></tr>
+    <tr><td>계획 당시 적정 인건비</td><td></td><td class="num">${man(M.F.budget)}</td></tr></tbody></table>`:''}
   </div></div>`+(isAdm()?payPanel(M.br,ym,M):'');
  }else if(isAdm()&&M&&payOf(M.br,ym)){h+=`<h2 style="margin-top:28px">${esc(M.br)} 월 결산</h2>`+payPanel(M.br,ym,M)}
  if(isHQ()){const c0=D.today.slice(0,7),py=V.payYm||(+D.today.slice(8)<=15?ymAdd(c0,-1):c0);h+=`<h3 style="margin-top:24px">월말 급여 테이블 <small style="font-weight:400;color:var(--mut)">인사 → 노무사 전달용 · ${+py.slice(5)}월</small> <span class="chips" style="display:inline-flex">${[ymAdd(c0,-1),c0].map(y=>`<button type="button" data-payym="${y}" class="${y===py?'on':''}">${+y.slice(5)}월</button>`).join('')}</span></h3><div style="max-width:640px">${payListHtml(py)}</div>`}
@@ -1259,7 +1275,7 @@ function rPlan(){
  <h3 style="margin-top:30px">설정</h3><p class="note" style="margin:0 0 4px">자주 바꾸지 않는 값입니다. 필요한 항목만 펼쳐서 고치세요.</p>
 ${isHQ()?`<details class="sec" data-sec="grade" ${(V.open||{}).grade?'open':''}><summary>직급별 급여 · 매장 규모<small>전 직급 공통 급여, 이 지점 면적·좌석 — 위 ‘임시 저장/확정’으로 저장</small></summary><div class="in">
   <div class="scroll"><table id="gT"></table></div>
-  <div class="row" style="margin-top:6px"><button class="g s" id="gAdd" type="button">직급 추가</button><span class="note" style="margin:0">1인 인건비 = 급여×(1+${C.ins}%+${C.ret}%), 일급 = 1인 인건비÷30</span></div>
+  <div class="row" style="margin-top:6px"><button class="g s" id="gAdd" type="button">직급 추가</button><span class="note" style="margin:0">1인 인건비 = 급여×(1+${C.ins}%) · 퇴직적립 ${C.ret}%는 별도, 일급 = 1인 인건비÷30</span></div>
   <div class="form" style="margin-top:10px"><label>면적(평)<input type="number" step="0.1" data-k="b.area" value="${d.b.area||''}"></label><label>좌석 수<input type="number" data-k="b.seats" value="${d.b.seats||''}"></label></div><p class="note" id="szNote"></p></div></details>`:''}
  <div id="setBox"></div>`;
  renderMin();renderOps();updPlan();$('setBox').innerHTML=setHtml();
@@ -1358,13 +1374,13 @@ function grid(cal,rows,need,mins,o){o=o||{};const extra=o.extra,ct=o.ct,daily=o.
  const ptCnt=cal.days.map((_,i)=>PTR.filter(x=>isPT(x.codes[i])).length);
  const dlS=ct?ct.slots.filter(s=>s.r.type==='일당'):[];const dlCnt=cal.days.map((_,i)=>dlS.reduce((a,s)=>a+s.need[i],0));
  const ptShort=cal.days.map((_,i)=>ct?ct.slots.filter(s=>s.r.type==='PT').reduce((a,s)=>a+Math.max(0,s.need[i]-s.fill[i]),0):0);
- // 인건비 (일급 = 세전월급×(1+4대보험) ÷ 그달 근무일수, 퇴직적립 = 세전월급×적립률 ÷ 근무일수)
+ // 인건비 (일급 = 세전월급×(1+4대보험) ÷ 그달 근무일수). 퇴직적립은 별도 표시, 인건비율에서 제외
  const wage=cal.days.map(()=>0),ret=cal.days.map(()=>0),ptc=cal.days.map(()=>0);
  REG.forEach(x=>{const sal=+(x.sal||stf(x.name)['세전월급'])||0,wc=x.codes.slice(0,cal.n).reduce((s,v)=>s+duty(v),0)||1;cal.days.forEach((_,i)=>{const d0=duty(x.codes[i]);if(d0){wage[i]+=sal*(1+C.ins/100)/wc*d0;ret[i]+=sal*C.ret/100/wc*d0}})});
  const reg=ptsOf(br);PTR.forEach(x=>{const p=reg.find(q=>q.name===x.name);cal.days.forEach((_,i)=>{const v=x.codes[i];if(!isPT(v))return;const h=x.hrs??(p?ptHrs(p):Math.max(0,ptSpan(...v.split('-'))-.5));ptc[i]+=h*(x.rate||(p&&p.rate)||C.ptRate)*C.ptCoef})});
  dlS.forEach(s=>s.need.forEach((n,i)=>{if(n)ptc[i]+=n*(s.r.shift==='종일'?(cal.days[i].pk&&C.dailyPk?C.dailyPk:C.daily):C.dailyHalf)}));
  if(ap)ap.forEach((v,i)=>ptc[i]+=v.cost);
- const tot=cal.days.map((_,i)=>wage[i]+ret[i]+ptc[i]);
+ const tot=cal.days.map((_,i)=>wage[i]+ptc[i]);
  const sales=cal.days.map((x,i)=>x.cl?0:(act&&act[i]!=null?act[i]:(daily?daily[i]:0)));
  let cs=0,cl=0;const cum=cal.days.map((_,i)=>{cs+=sales[i];cl+=tot[i];return{s:cs,l:cl}});
  if(o.out)Object.assign(o.out,{sales,tot,cum,on});
@@ -1385,7 +1401,7 @@ function grid(cal,rows,need,mins,o){o=o||{};const extra=o.extra,ct=o.ct,daily=o.
  t+=row(act?'순매출 (실적/예상)':'예상 순매출',i=>`<td class="sales${act&&act[i]!=null?' act':''}" title="${nf(sales[i])}원">${M(sales[i])}</td>`);
  const RO=!isAdm();
  if(!RO)t+=row('직원 일급 (4대보험 포함)',i=>`<td class="sales" title="${nf(wage[i])}원">${M(wage[i])}</td>`);
- if(!RO)t+=row('퇴직금 적립액',i=>`<td class="sales" title="${nf(ret[i])}원">${M(ret[i])}</td>`);
+ if(!RO)t+=row('퇴직적립 (별도 · 비율 제외)',i=>`<td class="sales" title="${nf(ret[i])}원">${M(ret[i])}</td>`);
  if(!RO)t+=row('파트타임·일당'+(ap?'·승인 비정규':''),i=>`<td class="sales" title="${nf(ptc[i])}원">${M(ptc[i])}</td>`);
  if(!RO)t+=row('<b>총 인건비</b>',i=>`<td class="sales"><b>${M(tot[i])}</b></td>`);
  t+=row('인건비 비율',i=>{const r2=sales[i]?tot[i]/sales[i]:0;return`<td class="sales ${r2>C.rate/100?'bad2':'ok2'}">${P(tot[i],sales[i])}</td>`});
@@ -1756,7 +1772,7 @@ function payPanel(br,ym,M){const p=payOf(br,ym);if(!p)return'';
   <div class="kpi"><span>PT · 일용직 지급</span><b>${man(p.ptPay+p.dlPay)}</b><small>PT ${man(p.ptPay)} · 일용 ${man(p.dlPay)} (${p.dlDays}일)</small></div>
   <div class="kpi"><span>승인한 비정규 vs 실제</span><b>${man(apAmt)} / ${man(p.ptPay+p.dlPay)}</b><small>${p.ptPay+p.dlPay>apAmt*1.05?'승인보다 많이 사용':'승인 범위 안'}</small></div></div>
   ${top.length?`<p class="note" style="margin:0 0 4px">추가지급 상위 (잔여휴일 반영수당 등 — 스케줄대로 쉬지 못한 비용)</p><div class="chips">${top.map(r=>`<span style="padding-right:10px">${esc(r['이름'])} ${man(r['추가지급'])}</span>`).join('')}</div>`:''}
-  <p class="note">실제 인건비 = (정규+PT 지급총액) × ${load().toFixed(2)} (4대보험·퇴직적립) + 일용직 지급총액.</p>`}
+  <p class="note">실제 인건비 = (정규+PT 지급총액) × ${load().toFixed(2)} (4대보험) + 일용직 지급총액. 퇴직적립은 인건비에서 제외하고 따로 봅니다.</p>`}
 
 /* 지점별 설정 적용 */
 {const _f=forecast,_p=plan,_m=mon,_pt=ptMonth,_ct=contrib,_rv=review,_up=updPlan,_rs=rSched,_ur=updReq;
