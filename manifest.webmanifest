@@ -1,11 +1,11 @@
 {
- "name": "인력·인건비",
- "short_name": "인력·인건비",
+ "name": "ARTISAN OPS",
+ "short_name": "ARTISAN OPS",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
- "background_color": "#1d2b53",
- "theme_color": "#1d2b53",
+ "background_color": "#12204a",
+ "theme_color": "#12204a",
  "lang": "ko",
  "icons": [
   {
