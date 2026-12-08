@@ -215,7 +215,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}tr.sel td{backg
 </div></header>
 <main class="wrap" id="main"><p id="bootMsg">데이터를 불러오는 중입니다…</p></main>
 <script>
-window.__VER='12/08-j';
+window.__VER='12/08-k';
 window.__showErr=function(t){var m=document.getElementById('main');if(m)m.innerHTML='<div style="border:2px solid #c2381a;border-radius:8px;padding:14px 16px;margin-top:10px"><b>화면을 여는 중 오류가 났습니다</b><p style="margin:6px 0">'+String(t).replace(/[<>&]/g,'')+'</p><p class="note">이 내용을 캡처해서 보내주세요. Apps Script 편집기 왼쪽 ‘실행’ 메뉴에서 getAll 실행 기록의 오류도 함께 보면 원인을 바로 찾을 수 있습니다.</p></div>'};
 window.addEventListener('error',function(e){var src='';try{var L=('<!DOCTYPE html>\n'+document.documentElement.outerHTML).split('\n');for(var k=Math.max(0,e.lineno-3);k<Math.min(L.length,e.lineno+1);k++)src+=(k+1)+': '+L[k].slice(0,300)+'\n'}catch(x){}window.__showErr('스크립트 오류: '+e.message+' (줄 '+e.lineno+', 화면 버전 '+(window.__VER||'?')+')');var m=document.getElementById('main');if(m&&src){var pre=document.createElement('pre');pre.style.cssText='white-space:pre-wrap;font-size:12px;background:#f1f3f8;padding:10px;border-radius:6px;margin-top:8px';pre.textContent=src;m.firstChild.appendChild(pre)}});
 window.addEventListener('unhandledrejection',function(e){window.__showErr('처리되지 않은 오류: '+(e.reason&&e.reason.message||e.reason))});
@@ -258,7 +258,7 @@ const roleName=()=>isHQ()?'본사임원 (HQ)':isBrandM()?(D.myBrand+' 브랜드�
 function needPin(cb,why){if(isAdm()){cb();return}toast('브랜드관리자·본사임원만 할 수 있는 작업입니다');return;
 if(TOKEN){cb();return}PINCB=cb;$('pinWhy').textContent=why||'설정·급여·월 계획과 승인·반려는 PIN이 필요합니다.';$('pinErr').textContent='';$('pinIn').value='';$('pinBox').hidden=false;setTimeout(()=>$('pinIn').focus(),30)}
 function setTok(t){TOKEN=t;try{t?TSTORE.setItem('toTok',t):TSTORE.removeItem('toTok')}catch(e){}}
-async function ADM(name,...args){try{return await RUN('admin',TOKEN,name,args)}catch(e){if(/AUTH/.test(String(e&&e.message||e))){setTok(null);toast('로그인 시간이 지났습니다. 다시 로그인해 주세요');await loadAll();renderLogin()}throw e}}
+async function ADM(name,...args){try{const wd=name!=='getDoc';const res=await RUN('admin',TOKEN,name,args,wd);if(wd&&res&&res.__d){FRESH={t:Date.now(),d:res.data};return res.r}return res}catch(e){if(/AUTH/.test(String(e&&e.message||e))){setTok(null);toast('로그인 시간이 지났습니다. 다시 로그인해 주세요');await loadAll();renderLogin()}throw e}}
 const toast=(t)=>{const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,2600)};
 const ymAdd=(ym,k)=>{let [y,m]=ym.split('-').map(Number);m+=k;while(m>12){m-=12;y++}while(m<1){m+=12;y--}return y+'-'+String(m).padStart(2,'0')};
 const pad=n=>String(n).padStart(2,'0');
@@ -490,7 +490,8 @@ function fillBrSel(){const bl=(D.brands||[]).map(b=>String(b['브랜드']));if(!
  const lg=(D.brands||[]).find(b=>String(b['브랜드'])===(V.brand||(V.br==='*'?'':brandOf(V.br))));const src=lg?String(lg['로고']||''):'';
  $('logo').hidden=!src.startsWith('data:image');if(src.startsWith('data:image'))$('logo').src=src}
 const localYm=()=>new Date(Date.now()+9*36e5).toISOString().slice(0,7);
-async function loadAll(force){applyData(await RUN('getAll',TOKEN,!!force))}
+let FRESH=null;
+async function loadAll(force){if(!force&&FRESH&&Date.now()-FRESH.t<8000){const d=FRESH.d;FRESH=null;applyData(d);return}FRESH=null;applyData(await RUN('getAll',TOKEN,!!force))}
 function applyData(d){
  D=d;if(D.needLogin){if(TOKEN)setTok(null);return}C=D.c;G=D.grades.map(g=>({n:String(g['직급']),g:/중간/.test(g['구분'])?'mid':/관리/.test(g['구분'])?'lead':'staff',p:+g['세전월급']||0}));
  const cur=D.today.slice(0,7);
