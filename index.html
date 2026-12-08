@@ -119,6 +119,13 @@ html.m body.wiz #ctl{display:none}html.m body.wiz .top{padding-bottom:6px}
 .mnote{margin-top:5px;font-size:13px}.mnote .s{min-height:24px;padding:0 6px;font-size:11px}
 .mh{margin:18px 0 6px;font-size:15px;display:flex;align-items:center;gap:6px}
 .mrow.mute b,.mrow.mute small{color:var(--mut)}
+.mrow.m3{display:block}.m3h{display:flex;align-items:center;gap:6px}.m3h small{color:var(--mut)}.m3g{margin-left:auto;color:var(--mut)}.m3o{display:block;margin-top:6px;font-size:12px;color:var(--bad)}
+.mc3{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:6px;margin-top:8px}.mc3>div{background:#f4f5f9;border:1px solid transparent;border-radius:10px;padding:6px 8px;min-width:0}
+.mc3 span{display:flex;justify-content:space-between;align-items:center;gap:2px;font-size:11px;color:var(--mut);white-space:nowrap}.mc3 b em{font-style:normal;font-size:10px;font-weight:600;margin-left:2px;opacity:.8}.mc3 span i{font-style:normal;font-weight:800;font-size:10.5px}
+.mc3 b{display:block;font-size:16px;margin:1px 0;white-space:nowrap;letter-spacing:-.02em}.mc3 small{display:block;font-size:10.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mc3 .q-cau{background:#fff4d6;border-color:#f0d58a}.mc3 .q-cau b,.mc3 .q-cau i{color:#9a6400}
+.mc3 .q-dan{background:#ffe5de;border-color:#f3b4a3}.mc3 .q-dan b,.mc3 .q-dan i{color:#c2381a}
+.mc3 .q-wrn{background:#c2381a;border-color:#c2381a}.mc3 .q-wrn b,.mc3 .q-wrn i,.mc3 .q-wrn span,.mc3 .q-wrn small{color:#fff}
 .nowp{background:var(--ai);color:#fff;border-radius:16px;padding:12px 12px 14px;margin:0 0 8px}.nowp .nh{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#c5cde6;margin-bottom:8px}.nowp .nh b{font-size:14px;margin-left:4px}
 .nowp .ng{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}.nowp .ng>div{background:rgba(255,255,255,.1);border-radius:12px;padding:9px 8px;min-width:0}.nowp .ng span{display:block;font-size:12px;color:#c5cde6}.nowp .ng span i{font-style:normal;font-size:10px;opacity:.8}
 .nowp .ng b{display:block;font-size:17px;margin:3px 0 2px;white-space:nowrap;letter-spacing:-.02em}.nowp .ng small{display:block;font-size:15px;font-weight:800}.nowp .nk{color:#8ff0b5}.nowp .nw{color:#ffd66b}.nowp .nb{color:#ff9b9b}.nowp .ng small.ns{font-size:12px;font-weight:600;color:#c5cde6}.nowp .lvt{font-style:normal;font-size:11px;font-weight:600;opacity:.9}.nowp .ng em{display:block;font-style:normal;font-size:10px;color:#a9b8e2;margin-top:2px}
@@ -257,7 +264,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}tr.sel td{backg
 </div></header>
 <main class="wrap" id="main"><p id="bootMsg">데이터를 불러오는 중입니다…</p></main>
 <script>
-window.__VER='12/09-c';
+window.__VER='12/09-d';
 window.__showErr=function(t){var m=document.getElementById('main');if(m)m.innerHTML='<div style="border:2px solid #c2381a;border-radius:8px;padding:14px 16px;margin-top:10px"><b>화면을 여는 중 오류가 났습니다</b><p style="margin:6px 0">'+String(t).replace(/[<>&]/g,'')+'</p><p class="note">이 내용을 캡처해서 보내주세요. Apps Script 편집기 왼쪽 ‘실행’ 메뉴에서 getAll 실행 기록의 오류도 함께 보면 원인을 바로 찾을 수 있습니다.</p></div>'};
 window.addEventListener('error',function(e){var src='';try{var L=('<!DOCTYPE html>\n'+document.documentElement.outerHTML).split('\n');for(var k=Math.max(0,e.lineno-3);k<Math.min(L.length,e.lineno+1);k++)src+=(k+1)+': '+L[k].slice(0,300)+'\n'}catch(x){}window.__showErr('스크립트 오류: '+e.message+' (줄 '+e.lineno+', 화면 버전 '+(window.__VER||'?')+')');var m=document.getElementById('main');if(m&&src){var pre=document.createElement('pre');pre.style.cssText='white-space:pre-wrap;font-size:12px;background:#f1f3f8;padding:10px;border-radius:6px;margin-top:8px';pre.textContent=src;m.firstChild.appendChild(pre)}});
 window.addEventListener('unhandledrejection',function(e){window.__showErr('처리되지 않은 오류: '+(e.reason&&e.reason.message||e.reason))});
@@ -627,10 +634,16 @@ function mAlerts(all){const A=[],lim=C.rate/100;
   {const lc=isAdm()&&M.cnt>=3&&M.cum.hasC&&M.cA?lvC(M.cum.cost/M.cA):null;if(lc&&(lc.k==='wrn'||lc.k==='dan'))A.push({br,bd,w:lc.k==='wrn'?5:4,c:lc.k==='wrn'?'wrn':'bad',t:`원가율 ${pct(M.cum.cost/M.cA)} ${lc.t}`})}});
  const G={};A.forEach(a=>{const g=G[a.br]||(G[a.br]={br:a.br,bd:a.bd,w:0,c:'mut',ts:[]});g.ts.push(a.t);if(a.w>g.w){g.w=a.w;g.c=a.c}});
  return Object.values(G).map(g=>({...g,t:g.ts.join(' · ')})).sort((a,b)=>b.w-a.w)}
+function qOf(l){return l?({ok:'q-ok',cau:'q-cau',dan:'q-dan',wrn:'q-wrn'})[l.k]:''}
+function salLv(e){return!isFinite(e)?null:e<-.1?{k:'dan',t:'위험'}:e<-.05?{k:'cau',t:'주의'}:{k:'ok',t:'원활'}}
+/* o: A 누적매출, F 같은기간 계획, cr 누적 원가율, le 월말 예상 인건비율, ln 누적 인건비율 */
+function mCells(o){const se=o.F?o.A/o.F-1:NaN,ls=salLv(se),lc=lvC(o.cr),ll=lvOf(o.le);
+ const cell=(lab,main,sub,l)=>`<div class="${qOf(l)}"><span>${lab}${l&&l.k!=='ok'?`<i>${l.k==='wrn'?'⚠ ':''}${l.t}</i>`:''}</span><b>${main}</b><small>${sub}</small></div>`;
+ return`<div class="mc3">${cell('매출',man(o.A),isFinite(se)?`계획 대비 ${sgn(se)}`:'계획 없음',ls)}${cell('원가',isFinite(o.cr)?pct(o.cr):'—',isFinite(o.cr)?'누적 · 발주 기준':'연동 없음',lc)}${cell('인건비',isFinite(o.le)?`${pct(o.le)}<em>월말</em>`:'—',isFinite(o.ln)?`지금 ${pct(o.ln)}`:'',ll)}</div>`}
+function mCellsM(M){const cL=M.last>=0?M.days.slice(0,M.last+1).reduce((a,d)=>a+d.L,0):0;return mCells({A:M.cA,F:M.cF,cr:M.cum.hasC&&M.cA?M.cum.cost/M.cA:NaN,le:M.endRatio,ln:M.cA?cL/M.cA:NaN})}
 function mBrCard(M){if(M.none)return`<div class="mrow" data-mbr="${esc(M.br)}"><div><b>${esc(M.br)}</b>${isHQ()&&!V.brand?` <small>${esc(brandOf(M.br))}</small>`:''}<small class="d">월계획 없음</small></div><span class="tag mut">—</span></div>`;
- const l=lvOf(M.endRatio),pn=M.pend.length+(D.leaves||[]).filter(x=>x['지점']===M.br&&lvSt(x)==='대기').length;
- const cL=M.last>=0?M.days.slice(0,M.last+1).reduce((a,d)=>a+d.L,0):0,cr=M.cA&&M.cum.hasC?M.cum.cost/M.cA:NaN;
- return`<div class="mrow" data-mbr="${esc(M.br)}"><div><b>${esc(M.br)}</b>${isHQ()&&!V.brand?` <small>${esc(brandOf(M.br))}</small>`:''}<small class="d">누적 ${man(M.cA)} · ${isFinite(cr)?`원가 <b class="lvc-${(lvC(cr)||{}).k||'x'}">${pct(cr)}</b> · `:''}인건비 ${M.cA?pct(cL/M.cA):'—'}${pn?` · <b style="color:var(--amb)">대기 ${pn}</b>`:''}</small></div><div class="mr"><b class="mv lvc-${l?l.k:'x'}">${pct(M.endRatio)}</b><small>${l?l.t:''}</small></div></div>`}
+ const pn=M.pend.length+(D.leaves||[]).filter(x=>x['지점']===M.br&&lvSt(x)==='대기').length;
+ return`<div class="mrow m3" data-mbr="${esc(M.br)}"><div class="m3h"><b>${esc(M.br)}</b>${isHQ()&&!V.brand?` <small>${esc(brandOf(M.br))}</small>`:''}${pn?` <span class="tag warn">대기 ${pn}</span>`:''}<span class="m3g">›</span></div>${mCellsM(M)}</div>`}
 function mNow(){
  const ym=V.ym,all=brsOfBrand().map(b=>mon(b,ym)),lim=C.rate/100;
  if(V.br!=='*'){mBranch(all.find(x=>x.br===V.br)||mon(V.br,ym));return}
@@ -641,12 +654,12 @@ function mNow(){
  h+=nowPanel(K.A,K.CC,K.L,K.hasC,K.D,K.F,K.AC,K.hasC&&K.nC<K.n?`${K.nC}/${K.n}개 지점 기준`:'')+`<div class="mproj"><div><span>월말 예상 인건비율</span><b class="lvc-${(lvOf(er)||{}).k||'x'}">${pct(er)}</b><small>${man(K.E)} · 기준 ${C.rate}%</small></div><div><span>예상 월매출</span><b>${man(K.T)}</b><small>계획 ${man(K.S)} · ${sgn(K.T/K.S-1)}</small></div></div>`;
  if(pend)h+=`<div class="mtodo" data-mgo="req"><b>처리할 일 ${pend}건</b><span>${isHQ()?'SV 부재 시 대신 승인':'승인함에서 처리'} ›</span></div>`;
  const A=mAlerts(all);
- h+=`<h3 class="mh">확인 필요 ${A.length?`<span class="tag bad">${A.length}</span>`:''}</h3>`+(A.length?`<div class="mbox">${A.map(a=>`<div class="mrow" data-mbr="${esc(a.br)}"><div><b>${esc(a.br)}</b>${a.bd?` <small>${esc(a.bd)}</small>`:''}<small class="d">${a.t}</small></div><span class="tag ${a.c==='wrn'?'bad':a.c}">${a.c==='wrn'?'⚠ 경고':a.c==='bad'?'위험':a.c==='warn'?'주의':'확인'}</span></div>`).join('')}</div>`:`<div class="mbox"><div class="mrow"><div><b>특이사항 없음</b><small class="d">모든 지점이 기준 안에 있습니다</small></div><span class="tag ok">✓</span></div></div>`);
+ h+=`<h3 class="mh">확인 필요 ${A.length?`<span class="tag bad">${A.length}</span>`:''}</h3>`+(A.length?`<div class="mbox">${A.map(a=>{const M=all.find(x=>x.br===a.br),ot=a.ts.filter(t=>!/^(월말 인건비율|매출 계획|원가율)/.test(t));return`<div class="mrow m3" data-mbr="${esc(a.br)}"><div class="m3h"><b>${esc(a.br)}</b>${a.bd?` <small>${esc(a.bd)}</small>`:''}<span class="tag ${a.c==='wrn'?'bad':a.c}" style="margin-left:auto">${a.c==='wrn'?'⚠ 경고':a.c==='bad'?'위험':a.c==='warn'?'주의':'확인'}</span></div>${M&&!M.none?mCellsM(M):''}${ot.length?`<small class="m3o">${ot.map(esc).join(' · ')}</small>`:''}</div>`}).join('')}</div>`:`<div class="mbox"><div class="mrow"><div><b>특이사항 없음</b><small class="d">모든 지점이 기준 안에 있습니다</small></div><span class="tag ok">✓</span></div></div>`);
  if(isHQ()&&!V.brand){const bs=[...new Set(all.map(M=>brandOf(M.br)))];
   h+=`<h3 class="mh">브랜드별</h3><div class="mbox">${bs.map(bd=>{const g=all.filter(M=>brandOf(M.br)===bd),k=mAgg(g),r=k.T?k.E/k.T:NaN,l=lvOf(r);
-   return`<div class="mrow" data-mbrand="${esc(bd)}"><div><b>${esc(bd||'(브랜드 없음)')}</b><small class="d">지점 ${g.length}곳 · 매출 오차 ${k.F?sgn(k.A/k.F-1):'—'}</small></div><div class="mr"><b class="mv lvc-${l?l.k:'x'}">${pct(r)}</b><small>${l?l.t:''} ›</small></div></div>`}).join('')}</div>`}
+   return`<div class="mrow m3" data-mbrand="${esc(bd)}"><div class="m3h"><b>${esc(bd||'(브랜드 없음)')}</b> <small>지점 ${g.length}곳</small><span class="m3g">›</span></div>${mCells({A:k.A,F:k.F,cr:k.AC?k.CC/k.AC:NaN,le:r,ln:k.A?k.L/k.A:NaN})}</div>`}).join('')}</div>`}
  const sorted=[...all].sort((a,b)=>(b.none?-1:b.endRatio)-(a.none?-1:a.endRatio));
- h+=`<h3 class="mh">지점별 <small style="font-weight:400">월말 예상 인건비율 높은 순</small></h3><div class="mbox">${sorted.map(mBrCard).join('')}</div><p class="note">${lvLegend()}</p>`;
+ h+=`<h3 class="mh">지점별 <small style="font-weight:400">월말 예상 인건비율 높은 순</small></h3><div class="mbox">${sorted.map(mBrCard).join('')}</div><p class="note">${lvLegend()}<br>원가·인건비 칸 색이 그 단계입니다 (원가 기준 ${Math.round(foodR()*100)}%, 인건비 기준 ${C.rate}%). 인건비 큰 숫자는 월말 예상, 아래 작은 숫자는 지금까지입니다. 매출 칸은 계획 대비 −5% 주의, −10% 위험.</p>`;
  if(isAdm()){const L=(D.staffLog||[]).filter(l=>all.some(M=>M.br===l['지점'])).slice(-5).reverse();
   if(L.length)h+=`<h3 class="mh">최근 인력 변경</h3><div class="mbox">${L.map(l=>`<div class="mrow"><div><b>${esc(l['지점'])} · ${esc(l['이름'])}</b><small class="d">${esc(l['내용'])}</small></div><div class="mr"><span class="tag ${l['구분']==='퇴사'?'bad':l['구분']==='신규'?'ok':'mut'}">${esc(l['구분'])}</span><small>${esc(String(l['일시']).slice(5,10))}</small></div></div>`).join('')}</div>`}
  $('main').innerHTML=h}
