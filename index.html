@@ -153,12 +153,13 @@ html.m body{padding-bottom:74px}
 html.m .top{padding:8px 0 0}
 html.m .top .sub{font-size:11px;margin:0}
 html.m .top h1,html.m #logo{display:none!important}
-html.m #ctl{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:6px 0 10px}
-html.m #ctl label{font-size:0;grid-column:span 3}
-html.m #ctl label select{font-size:13px}
-html.m #ctl select{min-width:0;width:100%;min-height:34px;padding:4px 8px}
-html.m #ctl #reload{grid-column:span 2;min-height:34px;font-size:12px;padding:2px 4px}
-html.m #ctl #lockBtn{grid-column:span 1;min-height:34px;font-size:11px;padding:2px}
+html.m #ctl{display:flex;align-items:center;gap:5px;margin:6px 0 8px}
+html.m #ctl label{font-size:0;flex:1 1 0;min-width:0}html.m #ctl label:has(#ym){flex:0 0 66px}
+html.m #ctl.nob label:has(#brand),html.m #ctl.nobr label:has(#br){display:none}
+html.m #ctl label select{font-size:12.5px}
+html.m #ctl select{min-width:0;width:100%;min-height:34px;padding:4px 6px}
+html.m #ctl #reload{flex:0 0 36px;min-height:34px;padding:0;font-size:0}html.m #ctl #reload::before{content:'↻';font-size:18px;line-height:1}
+html.m #ctl #lockBtn{flex:0 0 auto;min-height:34px;font-size:11.5px;padding:0 8px}
 html.m #loadMsg{display:none}
 html.m main .kpis{grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
 html.m main .kpi.big{grid-column:1/-1;order:-1}
@@ -275,7 +276,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}tr.sel td{backg
 </div></header>
 <main class="wrap" id="main"><p id="bootMsg">데이터를 불러오는 중입니다…</p></main>
 <script>
-window.__VER='12/09-f';
+window.__VER='12/09-g';
 window.__showErr=function(t){var m=document.getElementById('main');if(m)m.innerHTML='<div style="border:2px solid #c2381a;border-radius:8px;padding:14px 16px;margin-top:10px"><b>화면을 여는 중 오류가 났습니다</b><p style="margin:6px 0">'+String(t).replace(/[<>&]/g,'')+'</p><p class="note">이 내용을 캡처해서 보내주세요. Apps Script 편집기 왼쪽 ‘실행’ 메뉴에서 getAll 실행 기록의 오류도 함께 보면 원인을 바로 찾을 수 있습니다.</p></div>'};
 window.addEventListener('error',function(e){var src='';try{var L=('<!DOCTYPE html>\n'+document.documentElement.outerHTML).split('\n');for(var k=Math.max(0,e.lineno-3);k<Math.min(L.length,e.lineno+1);k++)src+=(k+1)+': '+L[k].slice(0,300)+'\n'}catch(x){}window.__showErr('스크립트 오류: '+e.message+' (줄 '+e.lineno+', 화면 버전 '+(window.__VER||'?')+')');var m=document.getElementById('main');if(m&&src){var pre=document.createElement('pre');pre.style.cssText='white-space:pre-wrap;font-size:12px;background:#f1f3f8;padding:10px;border-radius:6px;margin-top:8px';pre.textContent=src;m.firstChild.appendChild(pre)}});
 window.addEventListener('unhandledrejection',function(e){window.__showErr('처리되지 않은 오류: '+(e.reason&&e.reason.message||e.reason))});
@@ -556,7 +557,7 @@ const brsOfBrand=()=>D.branches.filter(b=>!V.brand||String(b['브랜드']||'')==
 function fillBrSel(){const bl=(D.brands||[]).map(b=>String(b['브랜드']));if(!isAdm()){V.br=D.myBr;V.brand=brandOf(D.myBr)}else if(isBrandM())V.brand=D.myBrand;if(V.brand===undefined)V.brand='';
  $('brand').innerHTML=`<option value="">전체</option>`+bl.map(b=>`<option ${b===V.brand?'selected':''}>${esc(b)}</option>`).join('');
  const brs=brsOfBrand();if(!V.br||(V.br==='*'?!isAdm():!brs.includes(V.br)))V.br=isAdm()?'*':brs[0]||'';
- $('br').innerHTML=(isAdm()?`<option value="*" ${V.br==='*'?'selected':''}>전체 지점</option>`:'')+brs.map(b=>`<option ${b===V.br?'selected':''}>${esc(b)}</option>`).join('')||'<option value="">지점 없음</option>';
+ $('br').innerHTML=(isAdm()?`<option value="*" ${V.br==='*'?'selected':''}>${isMob()&&isHQ()?'전체':'전체 지점'}</option>`:'')+brs.map(b=>`<option ${b===V.br?'selected':''}>${esc(b)}</option>`).join('')||'<option value="">지점 없음</option>';
  $('brand').disabled=!isHQ();$('br').disabled=!isAdm();
  const lg=(D.brands||[]).find(b=>String(b['브랜드'])===(V.brand||(V.br==='*'?'':brandOf(V.br))));const src=lg?String(lg['로고']||''):'';
  $('logo').hidden=!src.startsWith('data:image');if(src.startsWith('data:image'))$('logo').src=src;
@@ -569,7 +570,8 @@ function applyData(d){
  const cur=D.today.slice(0,7);
  if(!V.ym)V.ym=cur;
  const yms=new Set([ymAdd(cur,-2),ymAdd(cur,-1),cur,ymAdd(cur,1),ymAdd(cur,2),...D.plans.map(p=>p['연월'])]);
- $('ym').innerHTML=[...yms].sort().map(y=>`<option value="${esc(y)}" ${y===V.ym?'selected':''}>${esc(y.replace('-','년 '))}월${y===cur?' (이번 달)':y===ymAdd(cur,1)?' (다음 달)':''}</option>`).join('');
+ $('ym').innerHTML=[...yms].sort().map(y=>`<option value="${esc(y)}" ${y===V.ym?'selected':''}>${isMob()?(y.slice(0,4)===cur.slice(0,4)?'':y.slice(2,4)+'년 ')+(+y.slice(5))+'월':esc(y.replace('-','년 '))+'월'+(y===cur?' (이번 달)':y===ymAdd(cur,1)?' (다음 달)':'')}</option>`).join('');
+ $('ctl').classList.toggle('nob',!isHQ());$('ctl').classList.toggle('nobr',!isAdm());$('reload').title='매출 새로고침';
  fillBrSel();
  $('who').textContent=`${D.myName?D.myName+' · ':''}${roleName()} · 오늘 ${D.today} · 화면 버전 ${window.__VER||''}`;
 }
