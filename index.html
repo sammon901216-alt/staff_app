@@ -119,6 +119,7 @@ html.m body.wiz #ctl{display:none}html.m body.wiz .top{padding-bottom:6px}
 .mnote{margin-top:5px;font-size:13px}.mnote .s{min-height:24px;padding:0 6px;font-size:11px}
 .mh{margin:18px 0 6px;font-size:15px;display:flex;align-items:center;gap:6px}
 .mrow.mute b,.mrow.mute small{color:var(--mut)}
+.mpsec{margin:12px 0 4px;font-weight:700;font-size:14px}.mpsec small{font-weight:400;color:var(--mut);font-size:11px;margin-left:4px}
 .blogo{width:auto;max-width:70px;object-fit:contain;vertical-align:middle;margin-right:4px;border-radius:4px}.wlogo{height:16px;max-width:52px;object-fit:contain;vertical-align:-3px;margin-right:6px;background:#fff;border-radius:3px;padding:1px 2px}
 .bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-top:8px}.bcard{border:1px solid var(--line);border-radius:12px;padding:10px;background:#fff}
 .bch{display:flex;align-items:center;gap:8px}.bch b{flex:1;font-size:16px}.blbox{width:56px;height:40px;border:1px solid var(--line);border-radius:8px;display:grid;place-items:center;overflow:hidden;background:#fafbfd}.blbox img{max-width:52px;max-height:36px;object-fit:contain}.blbox small{font-size:10px;color:var(--mut)}
@@ -277,7 +278,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}tr.sel td{backg
 </div></header>
 <main class="wrap" id="main"><p id="bootMsg">데이터를 불러오는 중입니다…</p></main>
 <script>
-window.__VER='12/09-h';
+window.__VER='12/09-i';
 window.__showErr=function(t){var m=document.getElementById('main');if(m)m.innerHTML='<div style="border:2px solid #c2381a;border-radius:8px;padding:14px 16px;margin-top:10px"><b>화면을 여는 중 오류가 났습니다</b><p style="margin:6px 0">'+String(t).replace(/[<>&]/g,'')+'</p><p class="note">이 내용을 캡처해서 보내주세요. Apps Script 편집기 왼쪽 ‘실행’ 메뉴에서 getAll 실행 기록의 오류도 함께 보면 원인을 바로 찾을 수 있습니다.</p></div>'};
 window.addEventListener('error',function(e){var src='';try{var L=('<!DOCTYPE html>\n'+document.documentElement.outerHTML).split('\n');for(var k=Math.max(0,e.lineno-3);k<Math.min(L.length,e.lineno+1);k++)src+=(k+1)+': '+L[k].slice(0,300)+'\n'}catch(x){}window.__showErr('스크립트 오류: '+e.message+' (줄 '+e.lineno+', 화면 버전 '+(window.__VER||'?')+')');var m=document.getElementById('main');if(m&&src){var pre=document.createElement('pre');pre.style.cssText='white-space:pre-wrap;font-size:12px;background:#f1f3f8;padding:10px;border-radius:6px;margin-top:8px';pre.textContent=src;m.firstChild.appendChild(pre)}});
 window.addEventListener('unhandledrejection',function(e){window.__showErr('처리되지 않은 오류: '+(e.reason&&e.reason.message||e.reason))});
@@ -331,7 +332,11 @@ const V={view:'now',ym:null,br:null,draft:null,rf:{st:'대기'}};
 /* ================= 계산 엔진 ================= */
 const load=()=>1+C.ins/100,retR=()=>C.ret/100;
 const nz=(v,d)=>v===''||v==null||isNaN(+v)?d:+v;
-function brRec(br){const r=D.branches.find(x=>x['지점']===br)||{};return{'지점':br,area:nz(r['면적(평)'],0),seats:nz(r['좌석수'],0),mh0:nz(r['홀최소_평일'],1),mh1:nz(r['홀최소_주말'],2),mk0:nz(r['주방최소_평일'],2),mk1:nz(r['주방최소_주말'],3),mh:dayArr(r['홀최소_요일'],nz(r['홀최소_평일'],1),nz(r['홀최소_주말'],2)),mk:dayArr(r['주방최소_요일'],nz(r['주방최소_평일'],2),nz(r['주방최소_주말'],3))}}
+function brRec(br){const r=D.branches.find(x=>x['지점']===br)||{};return{'지점':br,area:nz(r['면적(평)'],0),seats:nz(r['좌석수'],0),mh0:nz(r['홀최소_평일'],1),mh1:nz(r['홀최소_주말'],2),mk0:nz(r['주방최소_평일'],2),mk1:nz(r['주방최소_주말'],3),mh:dayArr(r['홀최소_요일'],nz(r['홀최소_평일'],1),nz(r['홀최소_주말'],2)),mk:dayArr(r['주방최소_요일'],nz(r['주방최소_평일'],2),nz(r['주방최소_주말'],3)),xh:[nz(r['홀최대_평일'],0),nz(r['홀최대_주말'],0)],xk:[nz(r['주방최대_평일'],0),nz(r['주방최대_주말'],0)]}}
+/* 매출 구간별 필요 인원: 구간마다 1인당 매출을 달리해 더한다 */
+function pplOf(v){const T=String(C.prodTiers||'').split(/[,\s]+/).map(x=>x.split(':').map(Number)).filter(a=>a.length===2&&a[0]>0&&a[1]>0).sort((a,b)=>a[0]-b[0]);if(!T.length)return v/(C.prod||1);
+ let n=0,lo=0;for(const[hi,per]of T){if(v<=lo)break;n+=(Math.min(v,hi)-lo)/per;lo=hi}if(v>lo)n+=(v-lo)/T[T.length-1][1];return n}
+const capOf=(a,x)=>a?+a[dIdx(x)<5?0:1]||0:0;
 function dayArr(v,wd,we){const a=String(v??'').split(/[|,\s]+/).filter(x=>x!=='').map(Number);return Array.from({length:8},(_,i)=>isFinite(a[i])?a[i]:(i<5?wd:we))}
 const dIdx=x=>x.h?7:x.dw;
 function sizeAdj(b){if(!b.area)return{t:'면적 미입력',a:0};return b.area<C.s0?{t:'소형',a:C.a0}:b.area<C.s1?{t:'중형',a:C.a1}:{t:'대형',a:C.a2}}
@@ -388,7 +393,7 @@ function forecast(br,ym,pr){
  const wf=x=>x.cl?0:x.h?C.w[6]:C.w[x.dw];const ws=cal.days.reduce((s,x)=>s+wf(x),0)||1;
  const daily=cal.days.map(x=>S*wf(x)/ws);const sh=C.share/100;
  const useS=!/^n/i.test(String(C.useSales||'Y'));
- const need=cal.days.map((x,i)=>{if(x.cl)return{hall:0,kit:0};const t=useS?daily[i]/(C.prod||1):0;return{hall:Math.max(b.mh[dIdx(x)],Math.round(t*sh)),kit:Math.max(b.mk[dIdx(x)],Math.round(t*(1-sh)))}});
+ const need=cal.days.map((x,i)=>{if(x.cl)return{hall:0,kit:0};const t=useS?pplOf(daily[i]):0,lim=(v,mn,cp)=>{v=Math.max(mn,v);return cp>0?Math.max(mn,Math.min(v,cp)):v};return{hall:lim(Math.round(t*sh),b.mh[dIdx(x)],capOf(b.xh,x)),kit:lim(Math.round(t*(1-sh)),b.mk[dIdx(x)],capOf(b.xk,x))}});
  const mins=cal.days.map(x=>x.cl?{hall:0,kit:0}:{hall:b.mh[dIdx(x)],kit:b.mk[dIdx(x)]});
  return{b,cal,S,daily,need,mins,budget:S*C.rate/100};
 }
@@ -1056,7 +1061,7 @@ function mStaff(){const S=stData(),cat=V.stCat||'hall',pend=S.reqs.filter(x=>x['
 /* ---- 폰: 다음 달 예상 스케줄 만들기 (5단계) ---- */
 const MP_STEPS=['예상매출','최소 운영인원','파트타이머·일당','휴점일·휴무','결과·확정'];
 function mpCalc(){const d=V.draft,keepG=G,saveB=D.branches;G=d.g;PTO=d.pts;REQO=d.reqs;
- try{D.branches=D.branches.filter(x=>x['지점']!==d.br).concat([{'지점':d.br,'면적(평)':d.b.area,'좌석수':d.b.seats,'홀최소_평일':d.b.mh[0],'홀최소_주말':d.b.mh[5],'주방최소_평일':d.b.mk[0],'주방최소_주말':d.b.mk[5],'홀최소_요일':d.b.mh.join('|'),'주방최소_요일':d.b.mk.join('|')}]);
+ try{D.branches=D.branches.filter(x=>x['지점']!==d.br).concat([brRow(d)]);
   const P=plan(d.br,d.ym,d.pr);(d.swaps||[]).forEach(w=>{const r=P.rows.find(x=>x.name===w.n&&!x.pt);if(r&&r.codes[w.i]===1&&r.codes[w.j]===0&&!(r.req&&r.req.has(w.j))){r.codes[w.i]=0;r.codes[w.j]=1}});
   const ros=roster(d.br),ptU=C.ptRate*C.ptH*C.ptCoef,gm=P.gap.reduce((s2,g,i)=>s2+(g.hall.min+g.kit.min)*(P.cal.days[i].pk&&C.dailyPk?C.dailyPk:C.daily),0),fill=gm+P.gapSales*ptU+P.ct.ptShortCost+P.ct.dlCost,sch=P.rows.reduce((s2,r)=>s2+r.sal*load(),0)+P.ptCost;
   let mr=0;P.rows.filter(r=>!r.pt).forEach(r=>{let c=0;r.codes.slice(0,P.cal.n).forEach(v=>{c=v===1?c+1:0;if(c>mr)mr=c})});P.mp={ros,gm,fill,sch,tot:sch+fill,maxRun:mr};d.P=P;return P}finally{D.branches=saveB;G=keepG;PTO=null;REQO=null}}
@@ -1076,8 +1081,11 @@ function mPlan(){if(!isAdm()){V.view='sched';render();return}
   h+=`<label class="mpchk"><input type="checkbox" id="mpCust" ${cust?'checked':''}> 요일별로 따로 정하기</label>`;
   if(cust){const k=V.mpMk||'mh';h+=`<div class="mseg" style="margin:0 0 6px">${[['mh','홀'],['mk','주방']].map(([x,t])=>`<button type="button" data-mpmk="${x}" class="${k===x?'on':''}">${t}</button>`).join('')}</div><div class="mcx stp8">${DOW.concat(['공휴']).map((x,i)=>row(k,x,i)).join('')}</div>`}
   else for(const[k,t] of[['mh','홀'],['mk','주방']])h+=`<div class="mcx"><b>${t}</b>${row(k,'평일',0)+row(k,'주말·공휴일',5)}</div>`;
-  const sd=P.gap.filter(g=>g.hall.min+g.kit.min>0).length;
-  h+=`<div class="mtodo ${sd?'':'ok'}"><b>${sd?`현원으로 못 채우는 날 ${sd}일`:'현원으로 매일 충족'}</b><span>정규 ${P.mp.ros.length}명${sd?' · 일당 보충':''}</span></div>`}
+  b.xh=b.xh||[0,0];b.xk=b.xk||[0,0];const xr=(k,lab,i)=>`<div class="stp"><span>${lab}</span><button type="button" data-pmax="${k}.${i}.-0.5">−</button><b>${b[k][i]?b[k][i]:'—'}</b><button type="button" data-pmax="${k}.${i}.0.5">+</button></div>`;
+  h+=`<p class="mpsec">최대 인원 <small>매출이 많아도 이 이상은 잡지 않음 · — = 제한 없음</small></p>`;for(const[k,t] of[['xh','홀'],['xk','주방']])h+=`<div class="mcx"><b>${t}</b>${xr(k,'평일',0)+xr(k,'주말·공휴일',1)}</div>`;
+  const sd=P.gap.filter(g=>g.hall.min+g.kit.min>0).length,sx=P.gap.filter(g=>g.hall.sales+g.kit.sales>0).length;
+  h+=`<div class="mtodo ${sd?'':'ok'}"><b>${sd?`현원으로 못 채우는 날 ${sd}일`:'최소인원은 현원으로 매일 충족'}</b><span>정규 ${P.mp.ros.length}명${sd?' · 일당 보충':''}</span></div>`;
+  if(sx)h+=`<div class="mtodo" style="margin-top:6px"><b>바쁜 날 파트·일당 필요 ${sx}일</b><span>최대 인원 안에서 정규직이 모자란 만큼 · ${P.gapSales}인·일</span></div>`}
  if(st===2){const R=d.reqs,o=V.prqOpen;
   h+=`<div class="mbox">${R.length?R.map((r,i)=>o===i?`<div class="mrow" style="display:block;background:#f7f8fb"><div class="hd" style="display:flex;justify-content:space-between;gap:6px"><div class="mseg" style="margin:0;flex:1">${['PT','일당'].map(t=>`<button type="button" data-prq="${i}.type.${t}" class="${r.type===t?'on':''}">${t==='PT'?'파트':'일당'}</button>`).join('')}${['홀','주방'].map(t=>`<button type="button" data-prq="${i}.dept.${t}" class="${r.dept===t?'on':''}">${t}</button>`).join('')}</div><button type="button" class="s g" data-prqopen="${i}">완료</button></div>
     <div class="mpick">${[...DOW,'공휴일'].map(x=>`<label class="dw"><input type="checkbox" data-prqday="${i}" value="${x}" ${daysOf(r.days).includes(x)?'checked':''}>${x==='공휴일'?'공휴':x}</label>`).join('')}</div>
@@ -1334,6 +1342,7 @@ async function staffSave(rec,op,btn){if(op!=='퇴사'){const sal=+rec['세전월
 async function afterChg(){const dr=V.draft,sd=V.sd;await loadAll();V.draft=dr;V.sd=sd;if(V.view==='plan')updPlan();else render()}
 
 /* ---- 월 계획·TO ---- */
+function brRow(d){const b=d.b,o=(D.branches.find(x=>x['지점']===d.br)||{});return{'지점':d.br,'면적(평)':b.area,'좌석수':b.seats,'홀최소_평일':b.mh[0],'홀최소_주말':b.mh[5],'주방최소_평일':b.mk[0],'주방최소_주말':b.mk[5],'홀최소_요일':b.mh.join('|'),'주방최소_요일':b.mk.join('|'),'홀최대_평일':(b.xh||[])[0]||'','홀최대_주말':(b.xh||[])[1]||'','주방최대_평일':(b.xk||[])[0]||'','주방최대_주말':(b.xk||[])[1]||'','브랜드':o['브랜드']||''}}
 function newDraft(br,ym){const pr=planRec(br,ym);const prevP=planRec(br,ymAdd(ym,-1));
  const p=pr||{status:'신규',method:'expect',expect:prevP?prevP.expect:0,perPy:0,prev:0,growth:0,to:null,seed:1};
  return{br,ym,pr:{...p,to:p.to?JSON.parse(JSON.stringify(p.to)):null},b:(b=>{b.cust=['mh','mk'].some(k=>b[k].slice(0,5).some(x=>x!==b[k][0])||b[k].slice(5).some(x=>x!==b[k][5]));return b})(JSON.parse(JSON.stringify(brRec(br)))),g:JSON.parse(JSON.stringify(G)),pts:(D.pts||[]).filter(p=>p['지점']===br&&String(p['재직']).toUpperCase()!=='N').map(ptRec),reqs:(D.ops||[]).filter(r=>r['지점']===br).map(reqRec),dirtyRQ:false,dirtyG:false,dirtyB:false,dirtyPT:false}}
@@ -1384,7 +1393,8 @@ ${isHQ()?`<details class="sec" data-sec="grade" ${(V.open||{}).grade?'open':''}>
 function renderMin(){const d=V.draft,b=d.b,inp=(attr,v)=>`<input type="number" min="0" ${attr} value="${v}" style="width:3.6em;text-align:center;min-height:34px;padding:3px">`;
  $('mnBox').innerHTML=b.cust?`<div class="scroll"><table><thead><tr><th></th>${[...DOW,'공휴'].map(x=>`<th style="text-align:center">${x}</th>`).join('')}</tr></thead><tbody>${[['mh','홀'],['mk','주방']].map(([k,l])=>`<tr><td class="nw"><b>${l}</b></td>${b[k].map((v,i)=>`<td style="padding:3px">${inp(`data-mn="${k}.${i}"`,v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
   :`<table style="width:auto"><thead><tr><th></th><th style="text-align:center">평일 (월~금)</th><th style="text-align:center">주말 · 공휴일</th></tr></thead><tbody>${[['mh','홀'],['mk','주방']].map(([k,l])=>`<tr><td class="nw"><b>${l}</b></td><td style="text-align:center">${inp(`data-mw="${k}.0"`,b[k][0])}</td><td style="text-align:center">${inp(`data-mw="${k}.1"`,b[k][5])}</td></tr>`).join('')}</tbody></table>`;
- $('mnNote').textContent=(b.cust?'월·수·금처럼 작업량이 튀는 요일만 따로 올려 주세요.':'요일마다 다르면 ‘요일별로 따로 정하기’를 체크하세요.')+' '+(/^n/i.test(String(C.useSales||'Y'))?'매출 기준 인원은 쓰지 않습니다(지점 설정).':`매출 기준 인원(일 예상매출 ÷ ${nf(C.prod)}원)이 더 크면 그만큼 PT 추가 필요로 표시합니다.`)}
+ b.xh=b.xh||[0,0];b.xk=b.xk||[0,0];$('mnBox').insertAdjacentHTML('beforeend',`<div style="margin-top:8px"><b style="font-size:13px">최대 인원</b> <small class="note">매출이 많아도 이 인원을 넘겨 잡지 않습니다 (0 = 제한 없음, 0.5 = 반일)</small><table style="width:auto;margin-top:4px"><thead><tr><th></th><th style="text-align:center">평일 (월~금)</th><th style="text-align:center">주말 · 공휴일</th></tr></thead><tbody>${[['xh','홀'],['xk','주방']].map(([k,l])=>`<tr><td class="nw"><b>${l}</b></td><td style="text-align:center"><input type="number" min="0" step="0.5" data-mx="${k}.0" value="${b[k][0]||''}" placeholder="—" style="width:3.6em;text-align:center;min-height:34px;padding:3px"></td><td style="text-align:center"><input type="number" min="0" step="0.5" data-mx="${k}.1" value="${b[k][1]||''}" placeholder="—" style="width:3.6em;text-align:center;min-height:34px;padding:3px"></td></tr>`).join('')}</tbody></table></div>`);
+ $('mnNote').textContent=(b.cust?'월·수·금처럼 작업량이 튀는 요일만 따로 올려 주세요.':'요일마다 다르면 ‘요일별로 따로 정하기’를 체크하세요.')+' '+(/^n/i.test(String(C.useSales||'Y'))?'매출 기준 인원은 쓰지 않습니다(지점 설정).':`매출 기준 인원(매출 구간별 1인당 매출로 계산, 최대 인원까지)이 정규직보다 많으면 그만큼 파트·일당 필요로 표시합니다.`)}
 const daysOf=s=>String(s||'').split(/[,\s]+/).filter(Boolean);
 function ptGroup(d){return d.pts.map(p=>d.reqs.findIndex(r=>r.type==='PT'&&r.dept===p.dept&&r.shift===shiftOf(p)&&taskOk(r.task,p.task)&&daysOf(p.days).some(x=>daysOf(r.days).includes(x))))}
 function dayChk(attr,i,str){const ds=daysOf(str);return[...DOW,'공휴일'].map(x=>`<label style="display:inline-flex;gap:2px;margin-right:4px;font-size:13px;color:var(--ink)"><input type="checkbox" ${attr}="${i}" value="${x}" ${ds.includes(x)?'checked':''} style="width:16px;min-height:16px">${x==='공휴일'?'공휴':x}</label>`).join('')}
@@ -1409,7 +1419,7 @@ function followRQ(i,fn){const d=V.draft,r=d.reqs[i],grp=ptGroup(d),mem=d.pts.fil
  if(mem.length)d.dirtyPT=true;d.dirtyRQ=true;renderOps();updPlan()}
 function updPlan(){
  const d=V.draft,pr=d.pr;const keepG=G,saveB=D.branches;G=d.g;PTO=d.pts;REQO=d.reqs;
- try{D.branches=D.branches.filter(x=>x['지점']!==d.br).concat([{'지점':d.br,'면적(평)':d.b.area,'좌석수':d.b.seats,'홀최소_평일':d.b.mh[0],'홀최소_주말':d.b.mh[5],'주방최소_평일':d.b.mk[0],'주방최소_주말':d.b.mk[5],'홀최소_요일':d.b.mh.join('|'),'주방최소_요일':d.b.mk.join('|')}]);
+ try{D.branches=D.branches.filter(x=>x['지점']!==d.br).concat([brRow(d)]);
  const P=plan(d.br,d.ym,pr);d.P=P;
  document.querySelectorAll('[data-m]').forEach(el=>el.hidden=el.dataset.m!==pr.method);
  const sv=salesOf(pr,P.b).v,nv=Object.values(sv).filter(x=>x>0).length;$('sOut').innerHTML=`월 예상매출 <b>${man(P.S)}</b>`+(pr.method==='avg'?' <span class="note">(평균)</span>':'');
@@ -1521,7 +1531,7 @@ function confirmRows(){const d=V.draft,n=d.P.cal.n;return d.P.rows.map(r=>[d.br,
 async function savePlanNow(confirm){const d=V.draft,pr=d.pr;
  const rec={'지점':d.br,'연월':d.ym,'산출방식':pr.method,'예상매출':Math.round(d.P.S),'평당월매출':pr.perPy||0,'전년동월매출':pr.prev||0,'성장률':pr.growth||0,'기대매출':pr.expect||0,'TO':pr.to?JSON.stringify(pr.to):'','배치시드':pr.seed||1};
  const btn=$(confirm?'pConfirm':'pSave');if(btn)btn.disabled=true;
- try{if(d.dirtyB)await ADM('saveBranch',{'지점':d.br,'면적(평)':d.b.area||'','좌석수':d.b.seats||'','홀최소_평일':d.b.mh[0],'홀최소_주말':d.b.mh[5],'주방최소_평일':d.b.mk[0],'주방최소_주말':d.b.mk[5],'홀최소_요일':d.b.mh.join('|'),'주방최소_요일':d.b.mk.join('|')});
+ try{if(d.dirtyB)await ADM('saveBranch',Object.assign(brRow(d),{'면적(평)':d.b.area||'','좌석수':d.b.seats||''}));
   if(d.dirtyPT)await ADM('savePTs',d.br,d.pts.filter(p=>p.name).map(p=>({'지점':d.br,'부서':p.dept,'이름':p.name,'요일':p.days,'시작':p.st,'종료':p.en,'휴게(분)':p.brk,'시급':p.rate,'재직':'Y','시간대':SHIFT.includes(p.shift)?p.shift:'','업무':p.task||''})));
   if(d.dirtyRQ)await ADM('saveOps',d.br,d.reqs.filter(r=>r.cnt>0&&r.days).map(r=>({'지점':d.br,'구분':r.type,'부서':r.dept,'요일':r.days,'시간대':r.shift,'인원':r.cnt,'업무':r.task})));
   if(d.dirtyG)await ADM('saveGrades',d.g.map(g=>({n:g.n,g:g.g==='lead'?'관리직':g.g==='mid'?'중간관리':'사원',p:g.p})));
@@ -1715,7 +1725,7 @@ async function addReq(status){const q=V.q,R=review(q);if(!q.br||!q.date||!(+q.cn
 
 /* ---- 설정·연동 ---- */
 const OVK=['useSales','rate','prod','share','w','hallLead','kitLead','mid','staff','mph','mpk','mgrHall','depHall','mgrKit','depKit','ptRate','ptCoef','ptH','disp','dispPk','daily','dailyPk','dailyHalf','amTime','pmTime','fullTime','fill'];
-const GRPK=[['인건비·인원 기준',['rate','food','ins','ret','hours','minWage','useSales','prod','share','w']],['직급 매핑',['hallLead','kitLead','mid','staff','mph','mpk','mgrHall','depHall','mgrKit','depKit']],['파트타이머·파출·일당',['ptRate','ptCoef','ptH','disp','dispPk','daily','dailyPk','dailyHalf','amTime','pmTime','fullTime','fill']],['매장 규모 가산',['s0','s1','a0','a1','a2']]];
+const GRPK=[['인건비·인원 기준',['rate','food','ins','ret','hours','minWage','useSales','prodTiers','prod','share','w']],['직급 매핑',['hallLead','kitLead','mid','staff','mph','mpk','mgrHall','depHall','mgrKit','depKit']],['파트타이머·파출·일당',['ptRate','ptCoef','ptH','disp','dispPk','daily','dailyPk','dailyHalf','amTime','pmTime','fullTime','fill']],['매장 규모 가산',['s0','s1','a0','a1','a2']]];
 const showV=(k,v)=>v===''||v==null?'':k==='w'?(Array.isArray(v)?v.join(','):v):k==='fill'?(v==='disp'?'파출':'PT'):v;
 function setInput(k,v,attr,ph){const meta=D.keys.find(x=>x.key===k)||{label:k,desc:''};const isG=/Lead$|^mid$|^staff$|^mgr|^dep/.test(k);
  const inp=k==='fill'?`<select ${attr}><option value="">${ph!=null?'공통 따름':''}</option><option ${v==='PT'?'selected':''}>PT</option><option ${v==='파출'?'selected':''}>파출</option></select>`
@@ -1918,6 +1928,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button,tr.
  if(b.dataset.prqopen!=null&&!b.dataset.prq){const i=+b.dataset.prqopen;V.prqOpen=V.prqOpen===i?null:i;mPlan();return}
  if(b.dataset.mpadd){V.mpAdd=V.mpAdd===b.dataset.mpadd?null:b.dataset.mpadd;mPlan();return}
  if(b.id==='pDayClose'){V.pDay=null;V.pSwap=null;mPlan();return}
+ if(b.dataset.pmax){const p=b.dataset.pmax.split('.'),k=p[0],i=+p[1],dv=+(p.slice(2).join('.')),bb=V.draft.b;bb[k]=bb[k]||[0,0];bb[k][i]=Math.max(0,(+bb[k][i]||0)+dv);V.draft.dirtyB=true;mPlan();return}
  if(b.dataset.pmin){const[k,i,dv]=b.dataset.pmin.split('.'),bb=V.draft.b,a=bb[k],v=Math.max(0,a[+i]+(+dv));if(bb.cust)a[+i]=v;else for(let j=0;j<8;j++)if((j<5)===(+i<5))a[j]=v;V.draft.dirtyB=true;mPlan();return}
  if(b.dataset.prq){const[i,f,v]=b.dataset.prq.split('.');V.draft.reqs[+i][f]=v;V.draft.dirtyRQ=true;mPlan();return}
  if(b.dataset.prqdel!=null){V.draft.reqs.splice(+b.dataset.prqdel,1);V.draft.dirtyRQ=true;mPlan();return}
@@ -2030,6 +2041,7 @@ document.addEventListener('input',e=>{const el=e.target;
  if(el.id==='mpCust'){V.draft.b.cust=el.checked;mPlan();return}
  if(el.dataset.mq){V.mq[el.dataset.mq]=el.type==='number'?(el.value===''?'':+el.value||0):el.value;if(el.dataset.mq==='kind'){mReq();return}mqUpd();return}
  if(el.dataset.k&&el.tagName!=='SELECT'){const[o,k]=el.dataset.k.split('.');V.draft[o][k]=+el.value||0;if(o==='b')V.draft.dirtyB=true;document.querySelectorAll(`[data-k="${el.dataset.k}"]`).forEach(x=>{if(x!==el)x.value=el.value});updPlan()}
+ else if(el.dataset.mx){const[k,j]=el.dataset.mx.split('.'),b=V.draft.b;b[k]=b[k]||[0,0];b[k][+j]=Math.max(0,Math.round((+el.value||0)*2)/2);V.draft.dirtyB=true;updPlan()}
  else if(el.dataset.mw){const[k,j]=el.dataset.mw.split('.'),v=Math.max(0,+el.value||0),a=V.draft.b[k];for(let i=0;i<8;i++)if((i<5)===(j==='0'))a[i]=v;V.draft.dirtyB=true;updPlan()}
  else if(el.dataset.mn){const[k,i]=el.dataset.mn.split('.');V.draft.b[k][+i]=Math.max(0,+el.value||0);V.draft.dirtyB=true;updPlan()}
  else if(el.dataset.q&&el.tagName!=='SELECT'){V.q[el.dataset.q]=el.type==='number'?(+el.value||0):el.value;updReq()}
