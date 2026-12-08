@@ -251,7 +251,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}tr.sel td{backg
 </div></header>
 <main class="wrap" id="main"><p id="bootMsg">데이터를 불러오는 중입니다…</p></main>
 <script>
-window.__VER='12/08-u';
+window.__VER='12/08-v';
 window.__showErr=function(t){var m=document.getElementById('main');if(m)m.innerHTML='<div style="border:2px solid #c2381a;border-radius:8px;padding:14px 16px;margin-top:10px"><b>화면을 여는 중 오류가 났습니다</b><p style="margin:6px 0">'+String(t).replace(/[<>&]/g,'')+'</p><p class="note">이 내용을 캡처해서 보내주세요. Apps Script 편집기 왼쪽 ‘실행’ 메뉴에서 getAll 실행 기록의 오류도 함께 보면 원인을 바로 찾을 수 있습니다.</p></div>'};
 window.addEventListener('error',function(e){var src='';try{var L=('<!DOCTYPE html>\n'+document.documentElement.outerHTML).split('\n');for(var k=Math.max(0,e.lineno-3);k<Math.min(L.length,e.lineno+1);k++)src+=(k+1)+': '+L[k].slice(0,300)+'\n'}catch(x){}window.__showErr('스크립트 오류: '+e.message+' (줄 '+e.lineno+', 화면 버전 '+(window.__VER||'?')+')');var m=document.getElementById('main');if(m&&src){var pre=document.createElement('pre');pre.style.cssText='white-space:pre-wrap;font-size:12px;background:#f1f3f8;padding:10px;border-radius:6px;margin-top:8px';pre.textContent=src;m.firstChild.appendChild(pre)}});
 window.addEventListener('unhandledrejection',function(e){window.__showErr('처리되지 않은 오류: '+(e.reason&&e.reason.message||e.reason))});
@@ -914,7 +914,7 @@ function stListHtml(){const S=stData(),cat=V.stCat||'hall',q=String(V.stQ||'').t
 function stAppBox(br,nm){const pk=(D.staffPinSet||[]).includes(br+'|'+nm),cs=(D.consents||[]).filter(o=>o['지점']===br&&o['이름']===nm).pop(),ok=cs&&!cs['철회일시'];
  return`<div class="mqv" style="margin-top:10px"><b>출퇴근 앱</b> · ${pk?'PIN 발급됨':'PIN 없음'} · ${ok?`동의 서명 ${esc(String(cs['동의일시']).slice(5,16))}`:cs?'<b class="up">동의 철회</b>':'동의 서명 전'}
   <div class="row" style="gap:6px;margin-top:6px"><input id="sf_pin" inputmode="numeric" placeholder="${pk?'새 PIN (비우면 삭제)':'숫자 4~8자리'}" style="flex:1;min-height:36px"><button type="button" class="s" data-stpin="${esc(br)}|${esc(nm)}">PIN 저장</button>${cs?`<button type="button" class="s g" data-csimg="${esc(br)}|${esc(nm)}">서명 보기</button>`:''}</div>
-  <small style="display:block;margin-top:4px">직원은 로그인에서 ‘${esc(br)} 직원 (출퇴근)’을 고르고 이 PIN을 넣습니다. 처음 들어오면 동의서 서명 화면이 먼저 나옵니다.</small></div>`}
+  <small style="display:block;margin-top:4px">직원은 로그인 화면에서 ‘근태’를 누르고 이 PIN만 넣으면 됩니다. PIN은 전체 직원 중 겹치지 않아야 합니다. 처음 들어오면 동의서 서명 화면이 먼저 나옵니다.</small></div>`}
 function stForm(cat,x){const isNew=!x;x=x||{};const nm=esc(x['이름']||''),adm=isAdm();
  const grades=[...new Set([...(D.grades||[]).map(g=>String(g['직급'])),String(x['직급']||'')].filter(Boolean))];
  if(cat==='hall'||cat==='kit'||cat==='quit'){
