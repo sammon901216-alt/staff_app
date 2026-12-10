@@ -200,6 +200,7 @@ details.mfold>summary{cursor:pointer;list-style:none}details.mfold>summary::-web
 .chart .c{cursor:pointer}.chart .c.sel{outline:2px solid var(--ai);outline-offset:1px;border-radius:2px}.mdi{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}.mdh{display:flex;gap:8px;align-items:center;margin-bottom:6px}.mdg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.mdg>div{background:var(--soft);border-radius:8px;padding:7px 8px}.mdg span{display:block;font-size:11px;color:var(--mut)}.mdg b{font-size:15px}.mdg small{display:block;font-size:11px;color:var(--mut)}.mdg small.up{color:var(--bad)}.mdg small.dn{color:var(--ok)}.mdp{font-size:12.5px;margin-top:6px;color:var(--ink)}.mdp small{color:var(--mut)}
 .cemeta{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px;margin:8px 0 0}.cemeta label{display:grid;gap:3px;font-size:12px;color:var(--mut)}html.m .cemeta{grid-template-columns:1fr 1fr}html.m .cemeta label:first-child{grid-column:1/-1}.rnr{align-items:center;gap:8px}.rnc input{width:20px;height:20px;min-height:0}.rnr .tag{display:inline-block}
 .tag.sup{background:#e6f4ea;color:#1f7a45;border:1px solid #9fd3b4;font-size:11px;padding:0 6px}
+.wkr b{display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px}.sls{display:flex;gap:4px;flex:none}.sl{font-size:12px;font-weight:700;border-radius:8px;padding:1px 8px}.sl.am{background:#fff4d0;color:#7a5a00}.sl.pm{background:#e3e9f7;color:#1d4f91}.wk2 button{flex-wrap:wrap;row-gap:2px}.wk2 .wks{order:3;flex-basis:100%;font-size:12px;color:var(--mut);font-weight:600}
 .cetb{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0 8px}.cetb select{width:auto;min-height:36px}
 .ce{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:12px;align-items:start}#ceSide{position:sticky;top:10px;max-height:calc(100vh - 20px);overflow:auto}html.m #ceSide{position:static;max-height:none}html.cewide .wrap{max-width:1320px}html.cewide .ce{grid-template-columns:minmax(0,1fr) 340px!important}html.cewide #ceSide{position:sticky!important;top:10px;max-height:calc(100vh - 100px)!important;overflow:auto}html.cewide .cepg{max-height:calc(100vh - 120px)}html.cewide .cemeta{grid-template-columns:1.4fr 1fr 1fr!important}html.cewide .cemeta label:first-child{grid-column:auto!important}html.m .ce{grid-template-columns:1fr}
 .cepg{background:#7d8597;border-radius:10px;padding:10px;max-height:78vh;overflow:auto}.cepg .cpg{margin-bottom:10px}.cepg.draw .cpg{cursor:crosshair;touch-action:none}.cepg.move .cpg{touch-action:none}
@@ -321,7 +322,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}tr.sel td{backg
 </div></header>
 <main class="wrap" id="main"><p id="bootMsg">데이터를 불러오는 중입니다…</p></main>
 <script>
-window.__VER='12/10-d';
+window.__VER='12/10-e';
 window.__showErr=function(t){var m=document.getElementById('main');if(m)m.innerHTML='<div style="border:2px solid #c2381a;border-radius:8px;padding:14px 16px;margin-top:10px"><b>화면을 여는 중 오류가 났습니다</b><p style="margin:6px 0">'+String(t).replace(/[<>&]/g,'')+'</p><p class="note">이 내용을 캡처해서 보내주세요. Apps Script 편집기 왼쪽 ‘실행’ 메뉴에서 getAll 실행 기록의 오류도 함께 보면 원인을 바로 찾을 수 있습니다.</p></div>'};
 window.addEventListener('error',function(e){var src='';try{var L=('<!DOCTYPE html>\n'+document.documentElement.outerHTML).split('\n');for(var k=Math.max(0,e.lineno-3);k<Math.min(L.length,e.lineno+1);k++)src+=(k+1)+': '+L[k].slice(0,300)+'\n'}catch(x){}window.__showErr('스크립트 오류: '+e.message+' (줄 '+e.lineno+', 화면 버전 '+(window.__VER||'?')+')');var m=document.getElementById('main');if(m&&src){var pre=document.createElement('pre');pre.style.cssText='white-space:pre-wrap;font-size:12px;background:#f1f3f8;padding:10px;border-radius:6px;margin-top:8px';pre.textContent=src;m.firstChild.appendChild(pre)}});
 window.addEventListener('unhandledrejection',function(e){window.__showErr('처리되지 않은 오류: '+(e.reason&&e.reason.message||e.reason))});
@@ -789,9 +790,15 @@ function mBranch(M){
  if(isAdm()&&D.today.slice(0,7)===ym){const LS=liveSched(br,ym),i=+D.today.slice(8)-1;
   if(LS){const TA=(D.att||[]).filter(o=>String(o['날짜'])===D.today&&o['구분']==='출근'),awayOf=n=>{const a=TA.find(o=>o['지점']===br&&o['이름']===n&&o['근무매장']&&o['근무매장']!==br);return a?a['근무매장']:''};
    const SI=TA.filter(o=>o['근무매장']===br&&o['지점']!==br).map(o=>({name:o['이름'],dept:deptKey(o['부서']||'홀'),sup:o['지점']}));
-   const rs=LS.rows.filter(r=>!r.quit&&duty(r.codes[i])>0&&!awayOf(r.name)).concat(SI),hall=rs.filter(r=>r.dept==='hall'),kit=rs.filter(r=>r.dept==='kit');
-   const wo=V.wkOpen,nm=r=>esc(r.name)+(r.sup?` <span class="tag sup">지원</span> <small>${esc(r.sup)} 소속</small>`:r.pt?' <small>PT</small>':r.nr?' <small>승인</small>':'');
-   h+=`<h3 class="mh">근무자 보고 <small style="font-weight:400">${+D.today.slice(5,7)}/${+D.today.slice(8)}</small></h3><div class="wk2">${[['hall','홀',hall],['kit','주방',kit]].map(([k,t,L])=>`<button type="button" class="${wo===k?'on':''}" data-wk="${k}"><span>${t}</span><b>${L.length}명</b><i>${wo===k?'▴':'▾'}</i></button>`).join('')}</div>${wo?`<div class="mbox" style="margin-top:6px">${(wo==='hall'?hall:kit).map(r=>`<div class="mrow"><b>${nm(r)}</b></div>`).join('')||'<div class="mrow"><small>근무자 없음</small></div>'}</div>`:''}`}}
+   const amE=hm(String(C.amTime||'10:00-15:00').split('-')[1]),pmS=hm(String(C.pmTime||'17:00-22:00').split('-')[0]);
+   const slotOf=r=>{const v=r.codes[i];if(r.sup)return'';if(r.nr){const s=(r.slot||[])[i]||'';return s==='오전'?'am':s==='오후'?'pm':s==='종일'?'both':''}
+    if(v==='오전')return'am';if(v==='오후')return'pm';if(isPT(v)){const[a,b]=v.split('-').map(hm),e=b<a?b+24:b,am=a<amE,pm=e>pmS;return am&&pm?'both':am?'am':pm?'pm':((a+e)/2<(amE+pmS)/2?'am':'pm')}return duty(v)>0?'both':''};
+   const cnt=r=>r.nr?(parseInt(r.codes[i],10)&&/명$/.test(r.codes[i])?parseInt(r.codes[i],10):1):1;
+   const rs=LS.rows.filter(r=>!r.quit&&(r.nr?!!r.codes[i]:r.pt?isPT(r.codes[i])||duty(r.codes[i])>0:duty(r.codes[i])>0)&&!awayOf(r.name)).concat(SI),hall=rs.filter(r=>r.dept==='hall'),kit=rs.filter(r=>r.dept==='kit');
+   const ordS={both:0,am:1,pm:2,'':3};[hall,kit].forEach(L=>L.sort((a,b)=>ordS[slotOf(a)]-ordS[slotOf(b)]||(!!a.nr-!!b.nr)||(!!a.pt-!!b.pt)));
+   const stag=r=>{const k=slotOf(r);return k==='both'?'<span class="sl am">오전</span><span class="sl pm">오후</span>':k==='am'?'<span class="sl am">오전</span>':k==='pm'?'<span class="sl pm">오후</span>':''};
+   const wo=V.wkOpen,nm=r=>`<span class="wkn">${esc(r.name)}${r.nr&&/명$/.test(r.codes[i])?` ${esc(r.codes[i])}`:''}${r.sup?` <span class="tag sup">지원</span> <small>${esc(r.sup)} 소속</small>`:r.pt?' <small>PT</small>':r.nr?` <small>${esc(r.grade||'승인')}</small>`:''}</span><span class="sls">${stag(r)}</span>`,tot=L=>L.reduce((s,r)=>s+cnt(r),0);
+   h+=`<h3 class="mh">근무자 보고 <small style="font-weight:400">${+D.today.slice(5,7)}/${+D.today.slice(8)}</small></h3><div class="wk2">${[['hall','홀',hall],['kit','주방',kit]].map(([k,t,L])=>`<button type="button" class="${wo===k?'on':''}" data-wk="${k}"><span>${t}</span><b>${tot(L)}명</b><small class="wks">오전 ${L.filter(r=>/am|both/.test(slotOf(r))).reduce((s,r)=>s+cnt(r),0)} · 오후 ${L.filter(r=>/pm|both/.test(slotOf(r))).reduce((s,r)=>s+cnt(r),0)}</small><i>${wo===k?'▴':'▾'}</i></button>`).join('')}</div>${wo?`<div class="mbox" style="margin-top:6px">${(wo==='hall'?hall:kit).map(r=>`<div class="mrow wkr"><b>${nm(r)}</b></div>`).join('')||'<div class="mrow"><small>근무자 없음</small></div>'}</div>`:''}`}}
  if(isAdm())h+=`<h3 class="mh">이번 달 비용 구성 <small style="font-weight:400">월말 예상</small></h3>`+costTbl(M);
  // 내 요청 (최근)
  const R=[...M.rq.map(r=>({t:r['요청일시'],d:r['사용일'],k:`${r['유형']} · ${r['부서']}`,st:r['상태']})),...(D.leaves||[]).filter(x=>x['지점']===br&&String(x['날짜']).slice(0,7)===ym).map(x=>({t:x['입력일시'],d:x['날짜'],k:`휴무 · ${x['이름']}`,st:lvSt(x)}))].sort((a,b)=>String(b.t).localeCompare(String(a.t))).slice(0,isAdm()?5:3);
@@ -863,6 +870,7 @@ function mRequest(){const br=V.br,ym=V.ym,f=V.mf2||'전체';
    :`<label>사용일<input type="date" data-mq="date" value="${esc(q.date)}"></label><label>부서<select data-mq="dept">${['홀','주방'].map(t=>`<option ${t===q.dept?'selected':''}>${t}</option>`).join('')}</select></label>
    ${T==='PT'?`<label>업무<input data-mq="task" value="${esc(q.task)}" placeholder="예: 홀 서빙"></label><label>인원<input type="number" min="1" data-mq="cnt" value="${q.cnt}"></label><label>1인 근무시간<input type="number" step="0.5" data-mq="hrs" value="${q.hrs}"></label>`
    :`<label style="grid-column:1/-1">근무자 이름 <small>여러 명이면 쉼표로 · 아래 명부에서 눌러 넣기</small><input data-mq="names" value="${esc(q.names||'')}" placeholder="이름"></label>${(R=>R.length?`<div class="mpick" style="grid-column:1/-1">${R.map(x=>`<button type="button" data-mqpick="${esc(x['이름'])}" class="${mqNames().includes(x['이름'])?'on':''}">${esc(x['이름'])}<small>${esc(x['구분']||'')}</small></button>`).join('')}</div>`:`<p class="note" style="grid-column:1/-1;margin:0">근무자 탭 ‘일당·세척’ 명부에 등록해 두면 눌러서 넣을 수 있습니다.</p>`)((D.dayRoster||[]).filter(x=>x['지점']===q.br&&String(x['사용']||'Y')!=='N').sort((a,b)=>(String(b['구분'])===T)-(String(a['구분'])===T)))}<label>업무<input data-mq="task" value="${esc(q.task)}" placeholder="${T==='세척'?'세척':'예: 홀 서빙'}"></label><label>근무시간 (1인)<input type="number" step="0.5" min="0" data-mq="hrs" value="${q.hrs}"></label><label style="grid-column:1/-1">지급액 (1인, 원)<input type="number" step="1000" min="0" data-mq="unit" value="${q.unit!=null&&q.unit!==''?q.unit:withBr(q.br,()=>unitOf(T,q.date))}"></label>`}`}
+   ${T!=='휴무'?`<label style="grid-column:1/-1">근무 시간대<span class="mseg" style="margin:4px 0 0">${['오전','오후','종일'].map(t=>`<button type="button" data-mqslot="${t}" class="${(q.slot||'종일')===t?'on':''}">${t}</button>`).join('')}</span></label>`:''}
    <label style="grid-column:1/-1">사유<input data-mq="why" value="${esc(q.why)}" placeholder="${T==='휴무'?'예: 개인 사유, 병원':'예: 단체 예약 40명'}"></label></div>
    <div id="mqV" class="mqv"></div><button type="button" id="mqSend" style="width:100%;margin-top:10px">요청 보내기</button>
    <p class="note" style="margin:6px 0 0">브랜드관리자(SV) 승인 후 스케줄에 반영됩니다.</p></div>`}
@@ -885,7 +893,7 @@ async function mqSend(b){const q=V.mq;if(!q.date){toast('날짜를 넣어 주세
    if(f&&kd){try{await docUpload(q.br,q.name,end,kd.replace(/\(.*\)/,''),f)}catch(er){toast('서류 업로드 실패: '+(er&&er.message||er))}}await loadAll();toast('휴무 요청을 보냈습니다');V.mq.kind='';V.mq.end=''}
   else{V.q=mqQ();const R=review(V.q);if(!(+V.q.cnt>0)){toast('인원을 확인해 주세요');b.disabled=false;return}
    if(V.q.type!=='PT'&&!V.q.names.length){toast('근무자 이름을 넣어 주세요');b.disabled=false;return}
-   await ADM('addRequest',{'지점':V.q.br,'사용일':V.q.date,'유형':V.q.type,'부서':V.q.dept,'인원':+V.q.cnt,'이름':(V.q.names||[]).join(','),'시간':+V.q.hrs||'','단가':+V.q.unit,'금액':Math.round(amountOf(V.q)),'업무':V.q.task||'','사유':V.q.why||'','요청자':V.q.by,'자동판정':R.t,'판정근거':R.why.join(' / ')});await loadAll();toast(`${q.type} 요청을 보냈습니다`)}
+   await ADM('addRequest',{'지점':V.q.br,'사용일':V.q.date,'유형':V.q.type,'부서':V.q.dept,'인원':+V.q.cnt,'이름':(V.q.names||[]).join(','),'시간':+V.q.hrs||'','단가':+V.q.unit,'금액':Math.round(amountOf(V.q)),'업무':V.q.task||'','사유':V.q.why||'','시간대':q.slot||'종일','요청자':V.q.by,'자동판정':R.t,'판정근거':R.why.join(' / ')});await loadAll();toast(`${q.type} 요청을 보냈습니다`)}
   V.mqOpen=false;V.mq.why='';V.mq.task='';V.mq.names='';V.mf2='검토 중';render()}catch(e){toast('요청 실패: '+(e&&e.message||e));b.disabled=false}}
 
 /* ---- 본사임원 폰 스케줄: 지점별 스케줄 기준 인건비율 + 날짜별 인원·승인 내역 (보기 전용) ---- */
@@ -1983,9 +1991,9 @@ function liveSched(br,ym){return withBr(br,()=>{const pr=planRec(br,ym),rows=sch
   adj.push(done||{d:i,dk,fail:true,who:L.filter(r=>r.codes[i]==='요청휴무').map(r=>r.name).join('·')})}}
  const live=ptMonth(br,F.cal).rows,oldPT=rows.filter(r=>r.grade==='PT').map(r=>r.name).sort().join(),newPT=live.map(r=>r.name).sort().join();
  const nr=[];appr.forEach(a=>{const dd=+String(a['사용일']).slice(8,10)-1,dk=deptKey(a['부서']),task=String(a['업무']||'').trim(),nms=String(a['이름']||'').split(',').map(x=>x.trim()).filter(Boolean);
-  if(nms.length){nms.forEach(nm=>{const key=a['유형']+'|'+dk+'|@'+nm;let r=nr.find(x=>x.key===key);if(!r){r={key,nr:true,dept:dk,grade:a['유형'],name:nm+(task&&task!==a['유형']?' ('+task+')':''),codes:Array(31).fill('')};nr.push(r)}r.codes[dd]=a['시간']?a['시간']+'h':'근무'});return}
+  if(nms.length){nms.forEach(nm=>{const key=a['유형']+'|'+dk+'|@'+nm;let r=nr.find(x=>x.key===key);if(!r){r={key,nr:true,dept:dk,grade:a['유형'],name:nm+(task&&task!==a['유형']?' ('+task+')':''),codes:Array(31).fill('')};nr.push(r)}r.codes[dd]=a['시간']?a['시간']+'h':'근무';(r.slot=r.slot||Array(31).fill(''))[dd]=a['시간대']||''});return}
   const key=a['유형']+'|'+dk+'|'+task;let r=nr.find(x=>x.key===key);
-  if(!r){r={key,nr:true,dept:dk,grade:a['유형'],name:task||(a['유형']==='PT'?'추가 PT':'인원'),codes:Array(31).fill('')};nr.push(r)}const c=(+r.codes[dd]||0)+(+a['인원']||0);r.codes[dd]=c?c+'명':''});
+  if(!r){r={key,nr:true,dept:dk,grade:a['유형'],name:task||(a['유형']==='PT'?'추가 PT':'인원'),codes:Array(31).fill('')};nr.push(r)}const c=(+r.codes[dd]||0)+(+a['인원']||0);r.codes[dd]=c?c+'명':'';const sl=(r.slot=r.slot||Array(31).fill(''));sl[dd]=sl[dd]&&sl[dd]!==(a['시간대']||'')?'종일':(a['시간대']||'')});
  const out=[];for(const dk of['hall','kit'])out.push(...reg.filter(r=>r.dept===dk),...live.filter(r=>r.dept===dk),...nr.filter(r=>r.dept===dk));
  return{pr,F,rows:out,appr,ex,chg:{lvN,pt:oldPT!==newPT,nr:nr.length},adj}})}
 const adjTxt=(a,ym)=>{const dd=x=>`${+ym.slice(5)}/${x+1}`,p=a.dk==='hall'?'홀':'주방';return a.fail?`${dd(a.d)} ${p} 관리자·부관리자 모두 부재 (${a.who} 휴무) — 자동 조정 불가, 브랜드관리자 확인 필요`:`${dd(a.d)} ${p} 관리자 공백 → ${a.who} 님 ${dd(a.d)} 근무, ${dd(a.to)} 휴무로 자동 조정`};
@@ -2397,6 +2405,7 @@ document.addEventListener('click',async e=>{if(await ctrClick(e))return;const md
  if(b.dataset.mf){V.mf=b.dataset.mf;render();return}
  if(b.dataset.mf2){V.mf2=b.dataset.mf2;V.mAll=false;render();return}
  if(b.id==='mAllBtn'){V.mAll=true;render();return}
+ if(b.dataset.mqslot){V.mq.slot=b.dataset.mqslot;b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));return}
  if(b.dataset.mqt){V.mq.type=b.dataset.mqt;V.mq.unit='';if(V.mq.type==='세척'&&!V.mq.task)V.mq.task='세척';V.mq.hrs=V.mq.type==='PT'?cbr(V.br).ptH:(V.mq.type==='PT'?V.mq.hrs:8);mReq();return}
  if(b.id==='mqNew'){V.mqOpen=!V.mqOpen;mReq();if(V.mqOpen)setTimeout(()=>{const f=$('mqBox');f&&f.scrollIntoView({behavior:'smooth',block:'start'})},30);return}
  if(b.id==='mqSend'){mqSend(b);return}
