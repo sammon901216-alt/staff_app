@@ -322,7 +322,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}tr.sel td{backg
 </div></header>
 <main class="wrap" id="main"><p id="bootMsg">데이터를 불러오는 중입니다…</p></main>
 <script>
-window.__VER='12/10-e';
+window.__VER='12/10-g';
 window.__showErr=function(t){var m=document.getElementById('main');if(m)m.innerHTML='<div style="border:2px solid #c2381a;border-radius:8px;padding:14px 16px;margin-top:10px"><b>화면을 여는 중 오류가 났습니다</b><p style="margin:6px 0">'+String(t).replace(/[<>&]/g,'')+'</p><p class="note">이 내용을 캡처해서 보내주세요. Apps Script 편집기 왼쪽 ‘실행’ 메뉴에서 getAll 실행 기록의 오류도 함께 보면 원인을 바로 찾을 수 있습니다.</p></div>'};
 window.addEventListener('error',function(e){var src='';try{var L=('<!DOCTYPE html>\n'+document.documentElement.outerHTML).split('\n');for(var k=Math.max(0,e.lineno-3);k<Math.min(L.length,e.lineno+1);k++)src+=(k+1)+': '+L[k].slice(0,300)+'\n'}catch(x){}window.__showErr('스크립트 오류: '+e.message+' (줄 '+e.lineno+', 화면 버전 '+(window.__VER||'?')+')');var m=document.getElementById('main');if(m&&src){var pre=document.createElement('pre');pre.style.cssText='white-space:pre-wrap;font-size:12px;background:#f1f3f8;padding:10px;border-radius:6px;margin-top:8px';pre.textContent=src;m.firstChild.appendChild(pre)}});
 window.addEventListener('unhandledrejection',function(e){window.__showErr('처리되지 않은 오류: '+(e.reason&&e.reason.message||e.reason))});
@@ -474,9 +474,9 @@ function schedule(br,cal,need,mins,seed,ptRows,ct){
  const stf=roster(br);
  for(const d of['hall','kit']){
   const mem=stf.filter(e=>deptKey(e['부서'])===d).map(e=>{const N=Math.min(7,Math.max(1,+(String(e['근무조건']||'').match(/\d/)||[5])[0]));
-   return{dept:d,role:grpOf(e['직급']),rank:titleRank(e['직급']),grade:e['직급'],name:e['이름'],sal:+e['세전월급']||0,hire:e['입사일']||'',N,codes:cal.days.map(x=>x.cl?'휴점일':1),req:new Set()}});
+   const PF='월화수목금토일';return{dept:d,role:grpOf(e['직급']),rank:titleRank(e['직급']),grade:e['직급'],name:e['이름'],sal:+e['세전월급']||0,hire:e['입사일']||'',pref:new Set(String(e['선호휴무']||'').split(',').map(c=>c.trim()).filter(c=>c.length===1).map(c=>PF.indexOf(c)).filter(k=>k>=0)),N,codes:cal.days.map(x=>x.cl?'휴점일':1),req:new Set()}});
   const{mg,dp}=mgrRoles(mem,d);mem.sort((a,b)=>(b.mgr||0)-(a.mgr||0)||(b.dep||0)-(a.dep||0)||b.rank-a.rank||b.sal-a.sal);
-  mem.forEach(m=>{m.resp=!!(m.mgr||m.dep)});
+  mem.forEach(m=>{m.resp=!!(m.mgr||m.dep)});const pfc=Array(7).fill(0);mem.forEach(m=>m.pref.forEach(k=>pfc[k]++));
   const pts=ptRows.filter(p=>p.dept===d);
   const pf=ct.pf[d],pp=ct.pp[d];
   const on=cal.days.map(x=>x.cl?0:mem.length),rTot=mem.filter(m=>m.resp).length,rOn=cal.days.map(x=>x.cl?0:rTot);
@@ -496,6 +496,7 @@ function schedule(br,cal,need,mins,seed,ptRows,ct){
     if(hardCap&&m.wo[k]>=m.wt[k])continue;
     let sc=0;if(after<mn)sc-=x.pk?150:100;else if(after+pp[i]<nd)sc-=10;sc+=Math.min(5,after+pp[i]-nd);
     if(x.pk)sc-=15;
+    if(m.pref.size)sc+=m.pref.has(x.dw)?30:-8;if(!m.pref.has(x.dw))sc-=6*pfc[x.dw];
     if(m.wo[k]<m.wt[k])sc+=12;else sc-=40;
     sc+=Math.min(runAt(m,i),12)*2;
     const nb=(isOff(m,i-1)?1:0)+(isOff(m,i+1)?1:0);if(nb===1)sc+=6;else if(nb===2)sc-=4;
@@ -507,7 +508,7 @@ function schedule(br,cal,need,mins,seed,ptRows,ct){
    let run=0,offRun=0;for(let i=0;i<=cal.n;i++){const v=i<cal.n?m.codes[i]:null;
     if(v===1){run++;if(offRun){if(offRun===1&&i-1>0)c+=10;if(offRun>=3)c+=8*(offRun-2);offRun=0}}
     else{if(run>m.maxRun)c+=1000*(run-m.maxRun);else if(run>5)c+=25;run=0;if(v!==null)offRun++}
-    if(v===0&&cal.days[i].pk&&!m.req.has(i))c+=15}
+    if(v===0&&cal.days[i].pk&&!m.req.has(i))c+=15;if(v===0&&!m.req.has(i)&&!m.pref.has(cal.days[i].dw))c+=(m.pref.size?18:0)+7*pfc[cal.days[i].dw]}
    return c};
   const cost=()=>{let c=0;for(let i=0;i<cal.n;i++){if(cal.days[i].cl)continue;const e=on[i]+pf[i];c+=(cal.days[i].pk?150:100)*Math.max(0,mins[i][d]-e)+10*Math.max(0,need[i][d]-e-pp[i])+mgrPen(i)}
    return c+mem.reduce((s,m)=>s+memCost(m),0)};
@@ -528,10 +529,26 @@ function schedule(br,cal,need,mins,seed,ptRows,ct){
     for(let i=0;i<cal.n;i++){const x=cal.days[i];if(x.cl||m.codes[i]!==1)continue;const k=wkOf[i];
      if(on[i]-1+pf[i]<mins[i][d])continue;if(x.pk&&on[i]-1+pf[i]+pp[i]<need[i][d])continue;
      if(m.wo[k]>=m.wt[k]+1)continue;const p0=mgrPen(i);setOff(m,i,0);const p1=mgrPen(i);setOff(m,i,1);if(p1>p0)continue;
-     let sc=(on[i]-1+pf[i]-mins[i][d])*3-(x.pk?20:0)-(wlen[k]===7&&m.wo[k]>=m.wt[k]?10:0)+((m.codes[i-1]===0||m.codes[i+1]===0)?4:0)+m.jit[i];
+     let sc=(on[i]-1+pf[i]-mins[i][d])*3-(x.pk?20:0)-(wlen[k]===7&&m.wo[k]>=m.wt[k]?10:0)+((m.codes[i-1]===0||m.codes[i+1]===0)?4:0)+(m.pref.size?(m.pref.has(x.dw)?12:-4):0)-(m.pref.has(x.dw)?0:4*pfc[x.dw])+m.jit[i];
      if(sc>best){best=sc;bi=i}}
     if(bi>=0){m.extraOK[wkOf[bi]]++;setOff(m,bi,0);m.rem--;did=true}}
    if(!did)break}
+  // 선호 휴무 요일로 옮기기 (같은 주 안에서 · 최소인원·관리자·연속근무 지키는 범위)
+  const okRun=m=>{let run=0;for(let i=0;i<cal.n;i++){if(m.codes[i]===1){if(++run>m.maxRun)return false}else run=0}return true};
+  for(let pass=0;pass<4;pass++){let mv=false;
+   for(const m of mem){if(!m.pref.size)continue;
+    for(let a=0;a<cal.n;a++){if(m.codes[a]!==0||m.req.has(a)||m.pref.has(cal.days[a].dw))continue;
+     for(let b2=0;b2<cal.n;b2++){if(b2===a||wkOf[b2]!==wkOf[a]||cal.days[b2].cl||m.codes[b2]!==1||!m.pref.has(cal.days[b2].dw))continue;
+      const p0=mgrPen(a)+mgrPen(b2);
+      if(on[b2]-1+pf[b2]>=mins[b2][d]){setOff(m,a,1);setOff(m,b2,0);if(mgrPen(a)+mgrPen(b2)<=p0&&okRun(m)){mv=true;break}setOff(m,b2,1);setOff(m,a,0)}
+      let done=false;for(const o of mem){if(done)break;if(o===m||o.codes[b2]!==0||o.req.has(b2)||o.pref.has(cal.days[b2].dw))continue;
+       const cs=[a].concat(cal.days.map((_,c)=>c).filter(c=>c!==a&&c!==b2&&wkOf[c]===wkOf[a]));
+       for(const c of cs){if(o.codes[c]!==1||cal.days[c].cl||(o.pref.size&&o.pref.has(cal.days[b2].dw)))continue;
+        const q0=p0+(c===a?0:mgrPen(c));setOff(m,a,1);setOff(m,b2,0);setOff(o,b2,1);setOff(o,c,0);
+        if(on[c]+pf[c]>=mins[c][d]&&mgrPen(a)+mgrPen(b2)+(c===a?0:mgrPen(c))<=q0&&okRun(m)&&okRun(o)&&!(cal.days[c].pk&&!cal.days[b2].pk)){done=true;break}
+        setOff(o,c,1);setOff(o,b2,0);setOff(m,b2,1);setOff(m,a,0)}}
+      if(done){mv=true;break}}}}
+   if(!mv)break}
   mem.mgGap=cal.days.map((_,i)=>wkd(i)&&mg.length&&mOn[i]<1?(dp.length&&dOn[i]>0?'dep':'none'):'');
   rows.push(...mem,...pts);rows.mg=rows.mg||{};rows.mg[d]=mem.mgGap}
  const tally=(i,d)=>{let f=ct.pf[d][i];rows.forEach(r=>{if(r.dept===d&&!r.pt)f+=duty(r.codes[i])});return{f,p:ct.pp[d][i]}};
@@ -1333,7 +1350,10 @@ function stListHtml(){const S=stData(),cat=V.stCat||'hall',q=String(V.stQ||'').t
   else sub=`${esc(x['구분']||'')}${+x['기본지급액']?` · ${nf(x['기본지급액'])}원`:''}${+x['기본시간']?` · ${x['기본시간']}시간`:''}`;
   if(cat==='hall'||cat==='kit'||cat==='pt'){const pk=(D.staffPinSet||[]).includes(S.br+'|'+nm),cs=(D.consents||[]).filter(o=>o['지점']===S.br&&o['이름']===nm&&!o['철회일시']).pop();fl+=pk?(cs?'<span class="fl ok">✍ 출퇴근 준비</span>':'<span class="fl inf">🔑 서명 전</span>'):'<span class="fl mut">PIN 없음</span>';const ct=(D.ctrs||[]).filter(o=>o['지점']===S.br&&o['이름']===nm&&o['상태']!=='취소').pop();if(ct&&ct['상태']!=='서명완료')fl+=`<span class="fl ${ct['상태']==='서명대기'?'bad':'inf'}">${ct['상태']==='서명대기'?'계약서 서명 필요':'계약서 준비 중'}</span>`}
   if(!open)return`<div class="att mini" data-stopen="${esc(key)}"><div class="hd"><b>${esc(nm)}</b><small>${sub}</small><span class="fls">${fl}</span><span class="tot" style="font-size:14px">›</span></div></div>`;
-  return`<div class="att open"><div class="hd" data-stopen="${esc(key)}" style="cursor:pointer"><b>${esc(nm)}</b><small>${sub}</small><span class="tot" style="font-size:14px">⌃</span></div>${stForm(cat,x)}${cat==='hall'||cat==='kit'?stStartBox(S.br,x):''}${cat==='hall'||cat==='kit'||cat==='pt'?stAppBox(S.br,nm):''}</div>`}).join('')}
+  return`<div class="att open"><div class="hd" data-stopen="${esc(key)}" style="cursor:pointer"><b>${esc(nm)}</b><small>${sub}</small><span class="tot" style="font-size:14px">⌃</span></div>${stForm(cat,x)}${cat==='hall'||cat==='kit'?stStartBox(S.br,x)+stPrefBox(S.br,x):''}${cat==='hall'||cat==='kit'||cat==='pt'?stAppBox(S.br,nm):''}</div>`}).join('')}
+function stPrefBox(br,x){const nm=String(x['이름']||''),cur=String(x['선호휴무']||'').split(',').filter(Boolean),k='pf:'+br+'|'+nm,sel=V[k]||cur;
+ return`<div class="mqv" style="margin-top:10px"><b>선호 휴무 요일</b> · ${cur.length?esc(cur.join('·')):'없음 (자동 배정)'}<small class="d" style="display:block;margin:2px 0 6px">다음 달 근무표를 만들 때 최대한 이 요일에 휴무를 넣어요. 인원이 모자라는 날은 바뀔 수 있어요.</small>
+  <div class="row" style="gap:4px;flex-wrap:wrap">${['월','화','수','목','금','토','일'].map(d=>`<button type="button" class="s ${sel.includes(d)?'':'g'}" data-pfd="${esc(br)}|${esc(nm)}|${d}" style="min-width:38px">${d}</button>`).join('')}<button type="button" class="s" data-pfsave="${esc(br)}|${esc(nm)}" style="margin-left:auto">저장</button></div></div>`}
 function stStartBox(br,x){const nm=String(x['이름']||''),v=String(x['출근시간']||''),op=(String(((D.bset||[]).find(o=>o['지점']===br&&o['항목']==='openTime')||{})['값']||'')||String(C.fullTime||'10:00-22:00').split('-')[0]).padStart(5,'0');
  return`<div class="mqv" style="margin-top:10px"><b>출근 시각</b> · ${v?esc(v):`매장 오픈 ${esc(op)} (기본)`}
   <div class="row" style="gap:6px;margin-top:6px"><input id="sf_start" type="time" value="${esc(v)}" style="flex:1;min-height:36px"><button type="button" class="s" data-ststart="${esc(br)}|${esc(nm)}">저장</button></div>
@@ -1547,6 +1567,9 @@ function scDoneView(){const S=V.sc;$('main').innerHTML=`<div style="text-align:c
  ${S.pdfOk?`<button type="button" data-myctr="${esc(S.id)}" style="width:100%;min-height:48px">계약서 PDF 받기</button>`:'<div class="mcreq" style="text-align:left"><b>완성 PDF를 만드는 중이에요</b><small>제출은 끝났어요. PDF는 다음에 이 화면을 열 때 자동으로 만들어져요.</small></div>'}
  <div class="screc"><b>서명 기록</b><div><span>제출 시각</span>${esc(S.doneAt)}</div><div><span>서명 방법</span>근태 앱 PIN 로그인 후 자필 서명</div><div><span>원본 확인</span>경영지원이 보낸 원본과 같음 ✓</div></div>
  <button type="button" class="g" id="scDoneOk" style="width:100%;margin-top:12px">확인</button></div>`}
+/* 위치: 먼저 빠른 위치(와이파이·기지국, 1분 이내 값 재사용) → 정확도가 나쁘면 GPS로 한 번 더 */
+function getPos(){const g=navigator.geolocation,one=o=>new Promise(r=>g.getCurrentPosition(p=>r(p),e=>r({err:e}),o));
+ return one({enableHighAccuracy:false,timeout:6000,maximumAge:60000}).then(p=>p.err||!(p.coords.accuracy<=150)?one({enableHighAccuracy:true,timeout:12000,maximumAge:0}).then(q=>q.err&&!p.err?p:q):p)}
 function sigInit(){const c=$('sig');if(!c)return;const x=c.getContext('2d');x.lineWidth=4;x.lineCap='round';x.lineJoin='round';x.strokeStyle='#111';let on=false,n=0;c.dataset.n='0';
  const pt=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]};
  c.onpointerdown=e=>{on=true;c.setPointerCapture(e.pointerId);const[a,b]=pt(e);x.beginPath();x.moveTo(a,b)};
@@ -1571,7 +1594,7 @@ function sMine(){const t=D.today,yms=[...new Set((D.sched||[]).map(r=>r['연월'
   <p class="note" style="margin:4px 0 8px">근무 ${w}일 · 휴무 ${o}일 · ✓ 출근 기록</p><div class="smcal">${['월','화','수','목','금','토','일'].map(x=>`<i>${x}</i>`).join('')}${'<span></span>'.repeat(fw)}${cells}</div>
   <p class="note">휴무를 바꾸고 싶으면 지점관리자에게 말해 주세요.</p>`}
 async function sPunchGo(b,type){if(!navigator.geolocation){toast('이 기기에서는 위치를 확인할 수 없습니다');return}b.disabled=true;const t0=b.textContent;b.textContent='위치 확인 중…';
- const pos=await new Promise(res=>navigator.geolocation.getCurrentPosition(p=>res(p),e=>res({err:e}),{enableHighAccuracy:true,timeout:15000,maximumAge:0}));
+ const pos=await getPos();
  if(pos.err){b.disabled=false;b.textContent=t0;toast(pos.err.code===1?'위치 권한을 허용해 주세요 (설정 → 브라우저/앱 → 위치)':'위치를 받지 못했습니다. 실외나 창가에서 다시 눌러 주세요');return}
  b.textContent=`${type} 기록 중…`;const go=sb=>ADM('punch',type,pos.coords.latitude,pos.coords.longitude,pos.coords.accuracy,navigator.userAgent,sb||'');
  try{let r;try{r=await go()}catch(er){const m=String(er&&er.message||er).match(/SUPPORT:([^|]+)\|(\d+)/);if(!m)throw er;if(!confirm(`지금 ${m[1]} 근처예요 (약 ${m[2]}m).\n\n오늘 ${m[1]}에 지원 근무 왔나요?\n‘확인’을 누르면 ${m[1]} 지원 출근으로 기록됩니다.`)){b.disabled=false;b.textContent=t0;toast('출근을 기록하지 않았어요');return}r=await go(m[1])}
@@ -2352,7 +2375,7 @@ document.addEventListener('click',async e=>{if(await ctrClick(e))return;const md
  if(b.dataset.mgrsign!==undefined){V.mgrSign=b.dataset.mgrsign;const y=window.scrollY;mReport();window.scrollTo(0,y);return}
  if(b.id==='mgrSignSave'){if(!$('csAgree').checked){toast('동의 체크를 해 주세요');return}const c=$('sig');if(+c.dataset.n<8){toast('서명을 해 주세요');return}const br=V.br==='*'?brsOfBrand()[0]:V.br,nm=V.mgrSign;b.disabled=true;try{await ADM('mgrConsent',br,nm,c.toDataURL('image/png').split(',')[1],navigator.userAgent);V.mgrSign='';await loadAll();toast(`${nm} 동의서 서명 완료`);mReport()}catch(er){toast('실패: '+(er&&er.message||er));b.disabled=false}return}
  if(b.dataset.mgrp){const[type,nm]=b.dataset.mgrp.split('|'),br=V.br==='*'?brsOfBrand()[0]:V.br;if(!navigator.geolocation){toast('이 기기에서는 위치를 확인할 수 없습니다');return}b.disabled=true;const t0=b.textContent;b.textContent='위치 확인 중…';
-  const pos=await new Promise(res=>navigator.geolocation.getCurrentPosition(p=>res(p),e=>res({err:e}),{enableHighAccuracy:true,timeout:15000,maximumAge:0}));
+  const pos=await getPos();
   if(pos.err){b.disabled=false;b.textContent=t0;toast(pos.err.code===1?'위치 권한을 허용해 주세요 (설정 → 브라우저/앱 → 위치)':'위치를 받지 못했습니다. 실외나 창가에서 다시 눌러 주세요');return}
   try{const r=await ADM('mgrPunch',br,nm,type,pos.coords.latitude,pos.coords.longitude,pos.coords.accuracy);await loadAll();toast(`${nm} ${type} ${r.time} 기록 (매장에서 ${r.dist}m)`);mReport()}catch(er){b.disabled=false;b.textContent=t0;toast(String(er&&er.message||er).replace(/^Error:\s*/,''))}return}
  if(b.dataset.acs){const k=b.dataset.acs;V.acOpen=!(V.acs===k&&V.acOpen);V.acs=k;V.acEd='';V.acAdd=false;acRender();return}
@@ -2372,6 +2395,8 @@ document.addEventListener('click',async e=>{if(await ctrClick(e))return;const md
   const msg={extra:`${nm} 님 오늘 근무를 스케줄에 추가할까요?`,swap:`${nm} 님이 ${oth} 님 대신 근무한 것으로 바꿀까요? ${oth} 님은 오늘 휴무가 됩니다.`,absent:`${nm} 님을 오늘 결근으로 기록할까요?`,off:`${nm} 님 오늘을 휴무로 바꿀까요?`}[mode];if(!confirm(msg))return;
   let pt=null;if(x.pt){const p=ptsOf(br).find(q=>q.name===nm),hrs=p?ptHrs(p):C.ptH,rate=p?p.rate:C.ptRate;pt={dept:x.dept==='kit'?'주방':'홀',hrs,rate,amt:Math.round(hrs*rate*C.ptCoef)}}
   b.disabled=true;try{const r=await ADM('attFix',br,D.today,nm,mode,oth||'',pt);V.afx='';await loadAll();toast(`${nm} · ${r} 반영했습니다`);mReport()}catch(er){toast(String(er&&er.message||er).replace(/^Error:\s*/,''));b.disabled=false}return}
+ if(b.dataset.pfd){const[br,nm,d]=b.dataset.pfd.split('|'),k='pf:'+br+'|'+nm,e=(D.staff||[]).find(o=>o['지점']===br&&o['이름']===nm)||{};const cur=V[k]||String(e['선호휴무']||'').split(',').filter(Boolean);const nx=cur.includes(d)?cur.filter(x=>x!==d):cur.concat(d);if(nx.length>4){toast('4개까지 고를 수 있어요');return}V[k]=nx;b.classList.toggle('g',!nx.includes(d));return}
+ if(b.dataset.pfsave){const[br,nm]=b.dataset.pfsave.split('|'),k='pf:'+br+'|'+nm;const e=(D.staff||[]).find(o=>o['지점']===br&&o['이름']===nm)||{};const v=(V[k]||String(e['선호휴무']||'').split(',').filter(Boolean));b.disabled=true;try{await ADM('setOffPref',br,nm,v.join(','));delete V[k];await loadAll();toast(`${nm} 선호 휴무: ${v.length?v.join('·'):'없음'}`);mStaff()}catch(er){toast(String(er&&er.message||er).replace(/^Error:\s*/,''));b.disabled=false}return}
  if(b.dataset.ststart){const[br,nm]=b.dataset.ststart.split('|'),inp=$('sf_start');b.disabled=true;try{await ADM('setStartTime',br,nm,inp?inp.value:'');await loadAll();toast(`${nm} 출근시간을 저장했습니다`);mStaff()}catch(er){toast(String(er&&er.message||er).replace(/^Error:\s*/,''));b.disabled=false}return}
  if(b.dataset.mpunch){const nm=b.dataset.mpunch;if(!confirm(`${nm} 님을 지금 현장에서 확인했나요? 출근으로 기록합니다.`))return;b.disabled=true;try{await ADM('manualPunch',V.br==='*'?brsOfBrand()[0]:V.br,nm,'출근','','현장 확인');await loadAll();toast(`${nm} 출근(현장확인) 기록`);render()}catch(er){toast('실패: '+(er&&er.message||er));b.disabled=false}return}
  if(b.id==='rptImg'){saveImg('rptCap',`${V.br}_${D.today}_인력보고.png`);return}
