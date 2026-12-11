@@ -327,7 +327,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}tr.sel td{backg
 </div></header>
 <main class="wrap" id="main"><p id="bootMsg">데이터를 불러오는 중입니다…</p></main>
 <script>
-window.__VER='12/11-c';
+window.__VER='12/11-d';
 window.__showErr=function(t){var m=document.getElementById('main');if(m)m.innerHTML='<div style="border:2px solid #c2381a;border-radius:8px;padding:14px 16px;margin-top:10px"><b>화면을 여는 중 오류가 났습니다</b><p style="margin:6px 0">'+String(t).replace(/[<>&]/g,'')+'</p><p class="note">이 내용을 캡처해서 보내주세요. Apps Script 편집기 왼쪽 ‘실행’ 메뉴에서 getAll 실행 기록의 오류도 함께 보면 원인을 바로 찾을 수 있습니다.</p></div>'};
 window.addEventListener('error',function(e){var src='';try{var L=('<!DOCTYPE html>\n'+document.documentElement.outerHTML).split('\n');for(var k=Math.max(0,e.lineno-3);k<Math.min(L.length,e.lineno+1);k++)src+=(k+1)+': '+L[k].slice(0,300)+'\n'}catch(x){}window.__showErr('스크립트 오류: '+e.message+' (줄 '+e.lineno+', 화면 버전 '+(window.__VER||'?')+')');var m=document.getElementById('main');if(m&&src){var pre=document.createElement('pre');pre.style.cssText='white-space:pre-wrap;font-size:12px;background:#f1f3f8;padding:10px;border-radius:6px;margin-top:8px';pre.textContent=src;m.firstChild.appendChild(pre)}});
 window.addEventListener('unhandledrejection',function(e){window.__showErr('처리되지 않은 오류: '+(e.reason&&e.reason.message||e.reason))});
@@ -355,7 +355,22 @@ const sgn=x=>isFinite(x)?(x>0?'+':'')+(x*100).toFixed(1)+'%':'—';
 const DOW=['월','화','수','목','금','토','일'];
 const API=window.__API||'';const APP=!!API;
 const RUN=(fn,...a)=>APP?fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args:a})}).then(r=>{if(!r.ok)throw new Error('서버 응답 '+r.status);return r.json()}).then(j=>{if(!j||!j.ok)throw new Error(j&&j.error||'서버 오류');return j.data},e=>{throw new Error(String(e&&e.message||e).replace(/Failed to fetch|Load failed|NetworkError.{0,200}/i,'서버에 연결하지 못했습니다. 인터넷 연결과 config.js의 웹앱 주소, 배포 액세스(모든 사용자)를 확인해 주세요'))}):new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(e=>rej(e))[fn](...a));
-const TSTORE=(()=>{try{return localStorage}catch(e){return null}})();
+/* 폰 저장 공간: 같은 주소(github.io) 아래 여러 서버용 앱이 있어도 서로 로그인을 덮어쓰지 않게 config.js의 window.__NS로 구분 */
+const LS_NS=window.__NS?String(window.__NS)+':':'';
+const LSN={getItem:k=>localStorage.getItem(LS_NS+k),setItem:(k,v)=>localStorage.setItem(LS_NS+k,v),removeItem:k=>localStorage.removeItem(LS_NS+k)};
+const TSTORE=(()=>{try{localStorage.length;return LSN}catch(e){return null}})();
+/* 다른 서버 호출 (통합 로그인) */
+const RUNAT=(url,fn,...a)=>fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args:a})}).then(r=>{if(!r.ok)throw new Error('서버 응답 '+r.status);return r.json()}).then(j=>{if(!j||!j.ok)throw new Error(j&&j.error||'서버 오류');return j.data},e=>{throw new Error(String(e&&e.message||e).replace(/Failed to fetch|Load failed|NetworkError.{0,200}/i,'연결하지 못했습니다 (주소·배포 액세스 확인)'))});
+let FED={},FEDT=0;window.__fed=()=>FED;
+const fedToks=()=>{try{return JSON.parse(LSN.getItem('toFed')||'{}')}catch(e){return{}}},fedPutToks=m=>{try{LSN.setItem('toFed',JSON.stringify(m))}catch(e){}};
+async function fedConnect(force){if(!D||!D.fed||D.isFed||!(D.fed.servers||[]).length)return;FEDT=Date.now();const toks=force?{}:fedToks();
+ await Promise.all(D.fed.servers.map(async sv=>{const t0=Date.now();FED[sv.url]={name:sv.name,st:'wait'};
+  try{let d=null,tok=toks[sv.url];if(tok){try{d=await RUNAT(sv.url,'getAll',tok);if(!d||d.needLogin){d=null;tok=null}}catch(e){d=null;tok=null}}
+   if(!tok){const tk=await RUN('fedTicket',TOKEN),r=await RUNAT(sv.url,'fedLogin',tk);if(r.none){delete toks[sv.url];FED[sv.url]={name:sv.name,st:'none',ms:Date.now()-t0};return}tok=r.token;d=r.data}
+   toks[sv.url]=tok;FED[sv.url]={name:sv.name,st:'ok',tok,d,ms:Date.now()-t0,brs:(d.branches||[]).map(b=>b['지점'])}}
+  catch(e){delete toks[sv.url];FED[sv.url]={name:sv.name,st:'err',err:String(e&&e.message||e).replace(/^Error:\s*/,''),ms:Date.now()-t0}}}));
+ fedPutToks(toks);if(document.querySelector('[data-sec="fed"]')){const y=window.scrollY;render();window.scrollTo(0,y)}}
+function fedOut(){const m=fedToks();Object.keys(m).forEach(u=>{RUNAT(u,'logout',m[u]).catch(()=>{})});try{LSN.removeItem('toFed')}catch(e){}FED={};FEDT=0}
 const setM=()=>{const on=APP||!!(window.matchMedia&&matchMedia('(max-width:700px)').matches);const was=document.documentElement.classList.contains('m');document.documentElement.classList.toggle('m',on);return on!==was};setM();
 const isMob=()=>document.documentElement.classList.contains('m');
 window.addEventListener('resize',()=>{if(setM()&&typeof D!=='undefined'&&D&&!D.needLogin)render()});
@@ -662,7 +677,7 @@ async function boot(){const tm=setTimeout(()=>{if(!D)window.__showErr('서버 �
 /* ================= 렌더 ================= */
 const LOCK='<svg width="11" height="11" viewBox="0 0 24 24" style="margin-left:5px;vertical-align:-1px" aria-label="본사 전용"><path fill="currentColor" d="M6 10V7a6 6 0 1 1 12 0v3h1a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1h1zm2 0h8V7a4 4 0 1 0-8 0v3z"/></svg>';
 function tabList(){if(isSup()){const n=(D.ctrs||[]).filter(r=>r['상태']==='작성대기'||r['상태']==='수정요청').length+(D.ctrDue||[]).filter(x=>x.dd<=14).length;const ib=(D.inbox||[]).filter(r=>(r['입금상태']||'입금중')!=='완료').length;return[['ctr','근로명부 관리'+(n?` <em class="tbn">${n}</em>`:'')],['inbox','수신함'+(ib?` <em class="tbn">${ib}</em>`:'')],['sup','월말 마감']]}if(isMob())return isHQ()?[['now','홈'],['req','결재함'],['sched','근무자현황'],['more','더보기']]:isBrandM()?[['now','홈'],['req','결재함'],['sched','근무자현황'],['staff','인력관리']]:[['now','홈'],['sched','스케줄'],['req','결재함'],['staff','인력관리']];return isHQ()?[['now','홈'],['staff','인력관리'],['sched','근무자현황'],['req','결재함'],['plan','월 계획·설정',1],['pay','급여 업로드',1]]:isBrandM()?[['now','홈'],['staff','인력관리'],['sched','근무자현황'],['req','결재함'],['plan','월 계획·설정',1]]:[['now','홈'],['sched','예상 스케줄'],['req','결재함']]}
-function render(){document.documentElement.classList.remove('cewide');if(!D||D.needLogin){renderLogin();return}if(D.needPw){renderPw();return}if(D.needPhone){renderPhone();return}if(V.myPw&&D.hasAcct){renderMyPw();return}if(D.role==='staff'){sApp();return}
+function render(){document.documentElement.classList.remove('cewide');if(!D||D.needLogin){renderLogin();return}if(D.fed&&!D.isFed&&(D.fed.servers||[]).length&&!D.needPw&&!D.needPhone&&Date.now()-FEDT>10*60e3)fedConnect();if(D.needPw){renderPw();return}if(D.needPhone){renderPhone();return}if(V.myPw&&D.hasAcct){renderMyPw();return}if(D.role==='staff'){sApp();return}
  if(isSup()&&!['sup','ctr','inbox'].includes(V.view))V.view='ctr';
  {const ok=tabList().map(t=>t[0]).concat(['report']).concat(isAdm()?['set','plan','staff']:D.role==='store'&&isMob()?['plan']:[]).concat(isHQ()?['pay']:[]);if(!ok.includes(V.view))V.view='now'}
  if(V.view!=='now'&&V.br==='*'&&!(isMob()&&V.view==='req'&&isAdm())&&!(isMob()&&isHQ()&&V.view==='sched')){V.br=brsOfBrand()[0]||'';$('br').value=V.br}
@@ -677,26 +692,26 @@ const LG_IC={M:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
  E:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"></path><circle cx="12" cy="10" r="3.6"></circle><path d="M12 8.4V10l1 .8"></path></svg>'};
 function renderLogin(){$('ctl').hidden=$('tabs').hidden=true;$('lockBtn').hidden=true;$('myPwBtn').hidden=true;$('logo').hidden=true;document.body.classList.remove('wiz');
  $('who').textContent=`화면 버전 ${window.__VER||''}`;
- let last='M';try{last=localStorage.getItem('toMode')||'M'}catch(e){}const m=V.lgMode||last,E=m==='E';
+ let last='M';try{last=LSN.getItem('toMode')||'M'}catch(e){}const m=V.lgMode||last,E=m==='E';
  $('main').innerHTML=`<div class="lgw ${E?'lgE':'lgM'}"><div class="lghd"><img id="lgLogo" alt="ARTISAN GROUP"><p>OPS</p></div>
   <div class="lgsel">${[['M','관리','MANAGEMENT'],['E','근태','ATTENDANCE']].map(([k,t,d])=>`<button type="button" data-lgm="${k}" class="${m===k?'on':''}"><i>${LG_IC[k]}</i><b>${t}</b><small>${d}</small></button>`).join('')}</div>
-  <form id="lgForm" class="lgf">${E?'':`<input id="lgPhone" type="text" maxlength="20" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="아이디 또는 휴대폰 번호" aria-label="아이디 또는 휴대폰 번호" value="${esc((()=>{try{return localStorage.getItem('toPhone')||''}catch(e){return''}})())}" style="margin-bottom:8px">`}<input id="lgPin" type="password" ${E?'inputmode="numeric" maxlength="8" autocomplete="off" placeholder="PIN 번호"':'maxlength="64" autocomplete="current-password" placeholder="암호"'} aria-label="${E?'PIN':'암호'}">
+  <form id="lgForm" class="lgf">${E?'':`<input id="lgPhone" type="text" maxlength="20" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="아이디 또는 휴대폰 번호" aria-label="아이디 또는 휴대폰 번호" value="${esc((()=>{try{return LSN.getItem('toPhone')||''}catch(e){return''}})())}" style="margin-bottom:8px">`}<input id="lgPin" type="password" ${E?'inputmode="numeric" maxlength="8" autocomplete="off" placeholder="PIN 번호"':'maxlength="64" autocomplete="current-password" placeholder="암호"'} aria-label="${E?'PIN':'암호'}">
    <button type="submit" id="lgGo">${E?'출퇴근하러 가기':'로그인'}</button><p class="note" id="lgErr" style="color:var(--bad);min-height:1em;margin:8px 0 0;text-align:center"></p><div id="lgChoose"></div></form>
   <p class="lgft">${E?'PIN은 지점관리자에게 받으세요':'아이디(또는 휴대폰 번호)와 암호로 로그인 · 30일간 유지<br>지점 공용 암호는 아이디 칸을 비우고 암호만'}</p></div>`;
  const lg=$('lgLogo');if(lg)lg.src='data:image/png;base64,'+LG_LOGO.replace(/_/g,'/');
  setTimeout(()=>{const ph=$('lgPhone'),p=$('lgPin');if(ph&&!ph.value)ph.focus();else if(p)p.focus()},30)}
 function lgMode(){}
 
-function devId(){try{let d=localStorage.getItem('toDev');if(!d){d=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('toDev',d)}return d}catch(e){return''}}
-async function doLogin(pick){const E=(V.lgMode||(()=>{try{return localStorage.getItem('toMode')}catch(e){return''}})()||'M')==='E',pin=$('lgPin').value,btn=$('lgGo');if(!pin){$('lgErr').textContent=E?'PIN을 넣어 주세요':'암호를 넣어 주세요';return}btn.disabled=true;$('lgErr').textContent='';
+function devId(){try{let d=LSN.getItem('toDev');if(!d){d=Math.random().toString(36).slice(2)+Date.now().toString(36);LSN.setItem('toDev',d)}return d}catch(e){return''}}
+async function doLogin(pick){const E=(V.lgMode||(()=>{try{return LSN.getItem('toMode')}catch(e){return''}})()||'M')==='E',pin=$('lgPin').value,btn=$('lgGo');if(!pin){$('lgErr').textContent=E?'PIN을 넣어 주세요':'암호를 넣어 주세요';return}btn.disabled=true;$('lgErr').textContent='';
  const phone=E?'':(($('lgPhone')||{}).value||'').trim();
- try{const r=await RUN('login',pin,pick||(E?'E':'M'),devId(),E?(()=>{try{return localStorage.getItem('toBr')||''}catch(e){return''}})():'',phone);
+ try{const r=await RUN('login',pin,pick||(E?'E':'M'),devId(),E?(()=>{try{return LSN.getItem('toBr')||''}catch(e){return''}})():'',phone);
   if(r.choose){btn.disabled=false;$('lgChoose').innerHTML=`<p class="note" style="margin:8px 0 4px">${E?'같은 PIN을 쓰는 직원이 다른 지점에도 있어요. 내 지점을 골라 주세요 (다음부터는 이 폰에서 바로 들어가요)':'같은 암호를 쓰는 계정이 여러 개입니다. 들어갈 곳을 고르세요 (각각 다른 암호로 바꿔 두면 이 화면이 안 나옵니다)'}</p>${r.choose.map(c=>`<button type="button" class="g" data-lgpick="${esc(c.key)}" style="width:100%;margin-top:6px">${esc(c.label)}</button>`).join('')}`;return}
-  setTok(r.token);try{localStorage.setItem('toMode',E?'E':'M');if(E&&r.br)localStorage.setItem('toBr',r.br);if(!E)localStorage.setItem('toPhone',phone)}catch(e){}
+  setTok(r.token);try{LSN.setItem('toMode',E?'E':'M');if(E&&r.br)LSN.setItem('toBr',r.br);if(!E)LSN.setItem('toPhone',phone)}catch(e){}
   V.view='now';V.br=r.role==='store'?r.br:'*';V.brand=r.role==='store'?undefined:r.role==='brand'?r.brand:'';V.draft=null;V.q=null;V.sd=null;V.rf={st:'전체',br:''};
   V.ym=V.ym||localYm();if(r.mustPw||(r.data&&r.data.needPhone)){applyData(r.data);render();return}if(r.role==='staff'){V.sv='punch';applyData(r.data);render();return}const ps=loadSales(false);applyData(r.data);if(D.needLogin){renderLogin();return}render();await ps;render()}
  catch(e){btn.disabled=false;$('lgErr').textContent=String(e&&e.message||e).replace(/^Error:\s{0,9}/,'')}}
-async function doLogout(){try{await RUN('logout',TOKEN)}catch(e){}setTok(null);V.draft=null;V.q=null;V.view='now';SAL={};['sv','stCat','stOpen','stQ','attCat','attOpen','attGridOpen','attQ','attEd','mf','mf2','mq','mqOpen','msc','lastDec','mAll','payYm'].forEach(k=>delete V[k]);await loadAll();renderLogin();lgMode()}
+async function doLogout(){fedOut();try{await RUN('logout',TOKEN)}catch(e){}setTok(null);V.draft=null;V.q=null;V.view='now';SAL={};['sv','stCat','stOpen','stQ','attCat','attOpen','attGridOpen','attQ','attEd','mf','mf2','mq','mqOpen','msc','lastDec','mAll','payYm'].forEach(k=>delete V[k]);await loadAll();renderLogin();lgMode()}
 
 /* ---- 폰 홈 ---- */
 function costTbl(M){const S=M.trend||0,p=v=>S?` <small>(${(v/S*100).toFixed(1)}%)</small>`:'',reg=M.reg-M.ptc,pt=M.ptc,dl=M.apAmt,non=pt+dl,tot=M.reg+M.apAmt;
@@ -721,6 +736,22 @@ function acRender(){const y=window.scrollY;V.open=V.open||{};V.open.brand=true;c
  if(old){const t=document.createElement('div');t.innerHTML=brandSecHtml();const nw=t.querySelector('details.sec[data-sec="brand"]');if(nw){old.replaceWith(nw);window.scrollTo(0,y);return}}
  render();window.scrollTo(0,y)}
 const ACR={support:'경영지원',admin:'본사임원 (HQ)',brand:'브랜드관리자 (SV)',store:'지점관리자 (BM)'};
+/* 서버 연결 (본사): 그룹 키 · 연결할 서버 · 연결 상태 · 공통 설정 맞추기 */
+function fedSecHtml(){if(D.isFed)return`<details class="sec" data-sec="fed"><summary>서버 연결 <small>통합 로그인으로 들어온 서버</small></summary><div class="in"><p class="note">이 서버는 본 서버의 통합 로그인으로 들어와 있습니다. 서버 연결 설정은 각 서버에 본사 계정으로 직접 로그인해서 바꿉니다.</p></div></details>`;
+ const F=D.fed||{servers:[]},L=V.fedEd||(V.fedEd=(F.servers||[]).map(x=>({...x}))),open=(V.open||{}).fed;
+ const st=sv=>{const x=FED[sv.url];if(!x)return'<span class="tag mut">저장 후 연결</span>';if(x.st==='wait')return'<span class="tag mut">연결 중…</span>';if(x.st==='ok')return`<span class="tag ok">연결됨</span><small class="d">지점 ${x.brs.length}개${x.brs.length?' · '+esc(x.brs.join(', ')):''} · ${(x.ms/1000).toFixed(1)}초</small>`;if(x.st==='none')return'<span class="tag mut">맡은 지점 없음</span>';return`<span class="tag bad">연결 안 됨</span><small class="d" style="color:var(--bad)">${esc(x.err||'')}</small>`};
+ return`<details class="sec" data-sec="fed" ${open?'open':''}><summary>서버 연결 <small>여러 시트(서버)를 본사·경영지원 한 번 로그인으로</small></summary><div class="in">
+  <p class="note" style="margin:0 0 10px">지점이 많아지면 브랜드별로 시트·서버를 나눕니다. 모든 서버에 <b>같은 그룹 키</b>를 넣고, 본사가 로그인하는 서버에 <b>연결할 서버 주소</b>를 등록하면 본사임원 · 경영지원 · (여러 서버에 걸친) 브랜드관리자는 한 번 로그인으로 모든 서버에 들어갑니다. 지점관리자 · 직원은 자기 서버에만 로그인합니다.</p>
+  <div class="form" style="grid-template-columns:1fr"><label>이 서버 이름<input id="fd_self" maxlength="20" value="${esc(V.fedSelf!=null?V.fedSelf:(F.self||''))}" placeholder="예: 스시 서버"></label></div>
+  <div class="mrow" style="flex-wrap:wrap;margin-top:8px"><div><b>그룹 키</b><small class="d">${F.hasKey?'있음 · 다른 서버에도 같은 키를 넣어 주세요':'없음 · 처음이면 여기서 만들고, 다른 서버에는 붙여넣기'}</small></div><div class="mr" style="display:flex;gap:4px;flex-wrap:wrap">${F.hasKey?'<button type="button" class="s g" id="fdKeyShow">키 보기</button>':''}<button type="button" class="s g" id="fdKeyNew">${F.hasKey?'새 키로 바꾸기':'키 만들기'}</button></div>
+   ${V.fedKey?`<div style="flex-basis:100%;margin-top:6px"><input id="fd_keyv" readonly value="${esc(V.fedKey)}" style="width:100%;font-family:monospace;font-size:12px"><button type="button" class="s" id="fdKeyCopy" style="margin-top:4px">복사</button> <small class="note">이 키는 본사만 보관하세요. 키가 같으면 서로의 통합 로그인을 믿습니다.</small></div>`:''}
+   <div class="row" style="gap:6px;flex-basis:100%;margin-top:6px"><input id="fd_key" placeholder="본 서버에서 복사한 키 붙여넣기" style="flex:1;font-family:monospace;font-size:12px"><button type="button" class="s g" id="fdKeySet">붙여넣기 저장</button></div></div>
+  <h4 style="margin:14px 0 6px">연결할 서버</h4>
+  ${L.map((x,i)=>`<div class="mrow" style="flex-wrap:wrap"><div style="flex:1;min-width:0;display:grid;gap:4px"><input data-fdn="${i}" value="${esc(x.name||'')}" placeholder="서버 이름 (예: 경기 서버)" maxlength="20"><input data-fdu="${i}" value="${esc(x.url||'')}" placeholder="웹앱 주소 (script.google.com/macros/s/…/exec)" style="font-size:12px"></div><div class="mr" style="display:flex;flex-direction:column;gap:4px;align-items:flex-end;max-width:45%">${st(x)}<button type="button" class="s g" data-fddel="${i}">빼기</button></div></div>`).join('')||'<p class="note">연결한 서버가 없습니다.</p>'}
+  <div class="row" style="gap:6px;margin-top:8px"><button type="button" class="s g" id="fdAdd">서버 추가</button><button type="button" class="s" id="fdSave">저장 · 연결</button>${L.length?'<button type="button" class="s g" id="fdTest">다시 연결</button>':''}</div>
+  <h4 style="margin:16px 0 6px">공통 설정 맞추기</h4><p class="note" style="margin:0 0 6px">인건비율 · 4대보험 · 최저시급 · 요일 가중치 · 1인당 매출 구간 · 급여표 · 공휴일 · 위치 동의서 · 회사 정보</p>
+  <div class="row" style="gap:6px;flex-wrap:wrap"><button type="button" class="s g" id="cfgExp">내보내기 (파일)</button><label class="s g" style="display:inline-flex;align-items:center;cursor:pointer;border:1px solid var(--line);border-radius:10px;padding:0 10px;min-height:34px;font-size:13px">가져오기 (파일)<input type="file" id="cfgFile" accept=".json,application/json" hidden></label>${Object.values(FED).some(x=>x.st==='ok')?'<button type="button" class="s" id="cfgPush">연결된 서버에 이 설정 보내기</button>':''}</div>
+ </div></details>`}
 function brandSecHtml(){const BR=(D.brands||[]).map(b=>String(b['브랜드'])),bsOf=bd=>D.branches.filter(b=>String(b['브랜드']||'')===bd);
  const un=D.branches.filter(b=>!BR.includes(String(b['브랜드']||'')));
  const mv=(br,bd)=>`<select data-bb="${esc(br)}" title="브랜드 옮기기">${['',...BR].map(x=>`<option value="${esc(x)}" ${x===bd?'selected':''}>${x?esc(x):'미지정'}</option>`).join('')}</select>`;
@@ -1221,9 +1252,9 @@ async function ceSaveNow(){const ce=V.ce,r=ceRow();if($('ceSt')&&r&&($('ceKind')
 
 /* ===== 직원: 순서대로 작성 · 서명 · 제출 ===== */
 function scKey(id){return'ctrd:'+id}
-function scLocal(id){try{return JSON.parse(localStorage.getItem(scKey(id))||'null')}catch(e){return null}}
-function scSaveLocal(){const S=V.sc;if(!S)return;try{localStorage.setItem(scKey(S.id),JSON.stringify({ver:S.ver,vals:S.vals,sigs:S.sigs,sig:S.sig,step:S.step,key:S.key,t:Date.now()}))}catch(e){}}
-function scClearLocal(id){try{localStorage.removeItem(scKey(id))}catch(e){}}
+function scLocal(id){try{return JSON.parse(LSN.getItem(scKey(id))||'null')}catch(e){return null}}
+function scSaveLocal(){const S=V.sc;if(!S)return;try{LSN.setItem(scKey(S.id),JSON.stringify({ver:S.ver,vals:S.vals,sigs:S.sigs,sig:S.sig,step:S.step,key:S.key,t:Date.now()}))}catch(e){}}
+function scClearLocal(id){try{LSN.removeItem(scKey(id))}catch(e){}}
 function scE(){return V.sc.src.fields.filter(f=>f.who!=='sup')}
 function scDone(f){const v=V.sc.vals[f.id];return f.type==='check'?v==='Y':!!v}
 async function scOpen(p){const id=p['ID'];if(V.sc&&V.sc.id===id&&V.sc.ver===p['판본']&&V.sc.src)return;
@@ -1580,7 +1611,7 @@ function renderPhone(){$('ctl').hidden=$('tabs').hidden=true;$('myPwBtn').hidden
   <button type="submit" id="phGo">등록하고 시작하기</button><p class="note" id="phErr" style="color:var(--bad);margin:0"></p><button type="button" class="g s" id="pwCancel">로그아웃</button></div></div></form>`}
 function lgChk(l,p){if(!l&&!p)return'아이디나 휴대폰 번호 중 하나는 넣어 주세요';if(l&&!/^[a-z][a-z0-9._-]{3,19}$/.test(l))return'아이디는 영문으로 시작하는 4~20자 (영문 소문자·숫자·. _ -)';if(p&&!/^01\d{8,9}$/.test(p))return'휴대폰 번호를 010-0000-0000 처럼 넣어 주세요';return''}
 async function doPhone(){const l=($('lid1').value||'').trim().toLowerCase(),v=($('ph1').value||'').replace(/\D/g,''),er=lgChk(l,v);if(er){$('phErr').textContent=er;return}const btn=$('phGo');btn.disabled=true;
- try{const r=await RUN('setMyPhone',TOKEN,v,l);setTok(r.token);try{localStorage.setItem('toPhone',l||v)}catch(e){}applyData(r.data);toast('등록했습니다 · 다음부터 아이디와 암호로 로그인해요');const ps=loadSales(false);render();await ps;render()}catch(e){btn.disabled=false;$('phErr').textContent=String(e&&e.message||e).replace(/^Error:\s*/,'')}}
+ try{const r=await RUN('setMyPhone',TOKEN,v,l);setTok(r.token);try{LSN.setItem('toPhone',l||v)}catch(e){}applyData(r.data);toast('등록했습니다 · 다음부터 아이디와 암호로 로그인해요');const ps=loadSales(false);render();await ps;render()}catch(e){btn.disabled=false;$('phErr').textContent=String(e&&e.message||e).replace(/^Error:\s*/,'')}}
 function renderMyPw(){document.body.classList.remove('wiz');const ma=D.myAcct||{};
  $('main').innerHTML=`<div class="panel" style="max-width:420px;margin:16px auto 0;padding:22px"><h2 style="margin:0 0 4px">로그인 아이디</h2><p class="note" style="margin:0 0 12px">둘 중 하나로 로그인해요. 휴대폰 번호는 넣지 않아도 됩니다.</p>
   <div class="form" style="grid-template-columns:1fr"><label>아이디<input id="lid1" maxlength="20" autocapitalize="off" spellcheck="false" value="${esc(ma.lid||'')}" placeholder="영문으로 시작 4~20자"></label><label>휴대폰 번호 <small class="note" style="margin:0">선택</small><input id="ph1" type="tel" inputmode="numeric" maxlength="13" value="${esc(ma.phone||'')}" placeholder="010-0000-0000"></label>
@@ -1814,7 +1845,7 @@ function clnHtml(){const c=V.cln||{};return`<details class="mcx" data-sec="cln" 
 function clRead(){const tabs=[...document.querySelectorAll('[data-cl]')].filter(x=>x.checked).map(x=>x.dataset.cl);return{from:$('cl_from').value,to:$('cl_to').value,br:$('cl_br').value,tabs}}
 function mMore(){const c0=D.today.slice(0,7),pym=V.payYm||(+D.today.slice(8)<=15?ymAdd(c0,-1):c0);const ins=isHQ()?`<h3 class="mh">월말 급여 테이블 <small style="font-weight:400">인사 → 노무사 전달용</small></h3><div class="mseg">${[ymAdd(c0,-1),c0].map(y=>`<button type="button" data-payym="${y}" class="${y===pym?'on':''}">${+y.slice(5)}월</button>`).join('')}</div>${payListHtml(pym)}`:'';const it=[['월 계획 · 다음 달 스케줄 만들기','폰 가능','plan',''],['급여대장 업로드','PC 전용','pay',''],['근무자 · 직급 · 급여','PC 권장','staff',''],['공통 설정 · 급여표','PC 권장','set','common,grade'],['브랜드 · 지점 · 암호 발급','PC 권장','set','brand']];
  const cst=isHQ()&&D.consentDoc?`<details class="mcx" style="margin-top:14px"><summary><b>위치정보 동의서 문구</b> <small>${esc(D.consentDoc.ver)} · 서명 ${(D.consents||[]).filter(o=>!o['철회일시']).length}명</small></summary><textarea id="cs_txt" style="width:100%;min-height:220px;margin-top:8px;font-size:13px">${esc(D.consentDoc.text)}</textarea><div class="row" style="gap:6px;margin-top:6px"><input id="cs_ver" placeholder="버전 (예: v1 노무사검토)" style="flex:1;min-height:36px"><button type="button" class="s" id="csTxtSave">저장</button></div><p class="note" style="margin:6px 0 0">문구를 바꾸면 새 버전이 되고, 직원들은 다음 접속 때 새 버전에 다시 서명합니다.</p></details>`:'';
- if(isHQ()){V.open=V.open||{};V.open.brand=true;$('main').innerHTML=`<h2>더보기</h2>${brandSecHtml()}${clnHtml()}`;return}
+ if(isHQ()){V.open=V.open||{};V.open.brand=true;$('main').innerHTML=`<h2>더보기</h2>${brandSecHtml()}${fedSecHtml()}${clnHtml()}`;return}
  $('main').innerHTML=`<h2>더보기</h2>${ins}${cst}<h3 class="mh">PC 작업</h3><div class="mbox">${it.map(([t,g,v,o])=>`<div class="mrow" data-mgo="${v}" data-mopen="${o}"><div><b>${t}</b></div><span class="tag mut">${g}</span></div>`).join('')}</div>
  <p class="note" style="margin-top:14px">예상매출·최소인원·31일 스케줄·급여대장처럼 입력이 많은 작업은 PC 대시보드에서 해 주세요. 폰에서도 열 수는 있습니다.</p>`}
 /* ---- 일일 현황 ---- */
@@ -2345,7 +2376,7 @@ function setHtml(){
   <div style="margin-top:4px">${allG.map(g=>chk('data-efg',g,ef.grades.includes(g))).join('')}<span class="note">(선택 없음 = 전 직급)</span></div>
   <div class="row" style="margin-top:6px"><label class="row" style="gap:6px;font-size:13px">부서<select id="efDept" style="width:auto"><option value="">전체</option><option ${ef.dept==='홀'?'selected':''}>홀</option><option ${ef.dept==='주방'?'selected':''}>주방</option></select></label><label class="row" style="gap:6px;font-size:13px">상태<select id="efSt" style="width:auto">${['재직','퇴사','전체'].map(x=>`<option ${ef.st===x?'selected':''}>${x}</option>`).join('')}</select></label><span class="note" style="margin:0">${list.length}명 · 세전월급 합계 ${man(list.reduce((s2,e)=>s2+(+e['세전월급']||0),0))} · 인건비(×${load().toFixed(2)}) ${man(list.reduce((s2,e)=>s2+(+e['세전월급']||0),0)*load())}</span></div></div>
  <div class="scroll"><table><thead><tr><th>지점</th><th>부서</th><th>직급</th><th>이름</th><th>근무조건</th><th>입사일</th><th class="num">세전월급</th><th>재직</th></tr></thead><tbody>${list.sort((a,b)=>String(a['지점']).localeCompare(b['지점'])||String(a['부서']).localeCompare(b['부서'])||titleRank(b['직급'])-titleRank(a['직급'])||(+b['세전월급']||0)-(+a['세전월급']||0)).map(e=>`<tr><td>${esc(e['지점'])}</td><td>${esc(e['부서'])}</td><td>${esc(e['직급'])}</td><td>${esc(e['이름'])}</td><td>${esc(e['근무조건'])}</td><td>${esc(e['입사일']||'')}</td><td class="num">${nf(e['세전월급'])}</td><td>${esc(e['재직'])}</td></tr>`).join('')||'<tr><td colspan="8" class="note">조건에 맞는 직원이 없습니다.</td></tr>'}</tbody></table></div></div></details>
- ${isHQ()?brandSecHtml()+clnHtml()+`
+ ${isHQ()?brandSecHtml()+fedSecHtml()+clnHtml()+`
  <details class="sec" data-sec="link" ${(V.open||{}).link?'open':''}><summary>매출일보 연동 · 공휴일<small>연동 상태 확인</small></summary><div class="in">
  <div class="g2"><div><h3>매출일보 연동 상태 (${esc(V.ym)})</h3><table><thead><tr><th>지점</th><th>탭 · 열</th><th>상태</th></tr></thead><tbody>${D.links.map(L=>{const b2=L['지점'],has=String(L['매출일보_시트ID또는URL']||'').trim();return`<tr><td class="nw">${esc(b2)}</td><td><small>${esc(L['탭이름']||'(첫 탭)')} · 날짜 ${esc(L['날짜열'])} · 매출 ${esc(L['매출열'])}${L['지점열(선택)']?` · 지점 ${esc(L['지점열(선택)'])}=${esc(L['시트내지점명(선택)']||b2)}`:''}</small></td><td>${!has?'<span class="tag mut">미설정 (수기 입력 사용)</span>':SERR[b2]?`<span class="tag bad">오류</span> <small>${esc(SERR[b2])}</small>`:`<span class="tag ok">${esc(SSRC[b2]||'연동됨')}</span>`}</td></tr>`}).join('')}</tbody></table>
   <p class="note">연동 주소·열은 <a href="${esc(D.url)}" target="_blank" rel="noopener">구글시트</a> ‘매출연동’ 탭에서 넣습니다. 매출일보 시트는 읽기만 합니다.</p></div>
@@ -2476,7 +2507,7 @@ document.addEventListener('change',e=>{const el=e.target;if(!el||!el.dataset||el
  const c=ctrSync(),r=(D.ctrs||[]).find(o=>o['ID']===V.ctrId),pv=$('ctrPrev');if(r&&pv)pv.innerHTML=esc(ctrFillC((D.ctrTpl||{}).text||'',ctrValsC(r,c))).replace(/\n/g,'<br>')});
 document.addEventListener('click',async e=>{if(await ctrClick(e))return;const md=e.target.closest('[data-mday]');if(md){V.mDay=+md.dataset.mday;V.mDayBr=V.br;const y=window.scrollY;render();window.scrollTo(0,y);return}const b=e.target.closest('button,[data-ctrid],[data-plrev],tr.click,[data-supbr],[data-mbr],[data-mbrand],[data-mgo],[data-mschbr],[data-attrow],[data-stopen],[data-prqopen],[data-gpick]');if(!b)return;
  if(b.id==='pwCancel'){doLogout();return}
- if(b.dataset.lgm){V.lgMode=b.dataset.lgm;try{localStorage.setItem('toMode',V.lgMode)}catch(er){}renderLogin();return}
+ if(b.dataset.lgm){V.lgMode=b.dataset.lgm;try{LSN.setItem('toMode',V.lgMode)}catch(er){}renderLogin();return}
  if(b.dataset.lgpick){doLogin(b.dataset.lgpick);return}
  if(b.dataset.gpick){const[a,c]=b.dataset.gpick.split(',').map(Number);$('geo_lat').value=a.toFixed(6);$('geo_lng').value=c.toFixed(6);$('geoRes').innerHTML='';if(GM)GM.put({lat:a,lng:c},true);toast('위치를 골랐습니다. 핀을 매장 입구로 맞춘 뒤 저장하세요');return}
  if(b.dataset.sv){V.sv=b.dataset.sv;render();window.scrollTo(0,0);return}
@@ -2629,8 +2660,21 @@ document.addEventListener('click',async e=>{if(await ctrClick(e))return;const md
  if(id==='lockBtn'){doLogout();return}
  if(id==='myPwBtn'){V.myPw=true;render();window.scrollTo(0,0);return}
  if(id==='myPwClose'){V.myPw=false;render();return}
+ if(id&&/^(fd|cfg)/.test(id)||b.dataset.fddel){const keep=()=>{const y=window.scrollY;V.open=V.open||{};V.open.fed=true;render();window.scrollTo(0,y)},err=x=>toast(String(x&&x.message||x).replace(/^Error:\s*/,''));
+  if(b.dataset.fddel){V.fedEd.splice(+b.dataset.fddel,1);keep();return}
+  if(id==='fdAdd'){V.fedEd.push({name:'',url:''});keep();return}
+  if(id==='fdKeyNew'){if(D.fed&&D.fed.hasKey&&!confirm('새 키로 바꾸면 다른 모든 서버에도 새 키를 다시 넣어야 하고, 지금 통합 로그인은 모두 풀립니다. 바꿀까요?'))return;b.disabled=true;try{V.fedKey=await ADM('fedKeyNew');await loadAll();toast('그룹 키를 만들었습니다 · 복사해서 다른 서버에 붙여넣으세요');keep()}catch(x){b.disabled=false;err(x)}return}
+  if(id==='fdKeyShow'){b.disabled=true;try{V.fedKey=V.fedKey?'':await ADM('fedKeyGet');keep()}catch(x){b.disabled=false;err(x)}return}
+  if(id==='fdKeyCopy'){const el=$('fd_keyv');el.select();try{navigator.clipboard.writeText(el.value).then(()=>toast('복사했습니다'),()=>{document.execCommand('copy');toast('복사했습니다')})}catch(x){document.execCommand('copy');toast('복사했습니다')}return}
+  if(id==='fdKeySet'){const k=($('fd_key').value||'').trim();if(!k){toast('키를 붙여넣어 주세요');return}if(D.fed&&D.fed.hasKey&&!confirm('지금 키를 바꿉니다. 통합 로그인이 모두 다시 연결됩니다. 계속할까요?'))return;b.disabled=true;try{await ADM('fedKeySet',k);await loadAll();toast('그룹 키를 저장했습니다');keep()}catch(x){b.disabled=false;err(x)}return}
+  if(id==='fdSave'){b.disabled=true;try{const o={self:$('fd_self').value,servers:V.fedEd};await ADM('fedSave',o);await loadAll();V.fedEd=null;V.fedSelf=null;toast('저장했습니다 · 연결을 확인합니다');keep();await fedConnect(true)}catch(x){b.disabled=false;err(x)}return}
+  if(id==='fdTest'){b.disabled=true;await fedConnect(true);keep();return}
+  if(id==='cfgExp'){b.disabled=true;try{const d=await ADM('cfgExport');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,1)],{type:'application/json'}));a.download=`OPS_공통설정_${(D.fed&&D.fed.self)||'서버'}_${D.today}.json`;document.body.appendChild(a);a.click();a.remove();toast('공통 설정 파일을 받았습니다');b.disabled=false}catch(x){b.disabled=false;err(x)}return}
+  if(id==='cfgPush'){const L=Object.entries(FED).filter(([u,x])=>x.st==='ok');if(!confirm(`이 서버의 공통 설정을 ${L.map(([u,x])=>x.name).join(', ')}에 똑같이 넣을까요? 그 서버의 공통 설정·급여표·공휴일이 바뀝니다.`))return;b.disabled=true;
+   try{const d=await ADM('cfgExport'),out=[];for(const[u,x]of L){try{await RUNAT(u,'admin',x.tok,'cfgImport',[d],false);out.push(x.name+' ✓')}catch(e2){out.push(x.name+' ✗ '+String(e2.message||e2).replace(/^Error:\s*/,''))}}toast(out.join(' · '));b.disabled=false}catch(x){b.disabled=false;err(x)}return}
+  return}
  if(id==='myLgSave'){const l=($('lid1').value||'').trim().toLowerCase(),v=($('ph1').value||'').replace(/\D/g,''),er=lgChk(l,v);if(er){$('lgSErr').textContent=er;return}b.disabled=true;
-  try{const r=await RUN('setMyPhone',TOKEN,v,l);setTok(r.token);try{localStorage.setItem('toPhone',l||v)}catch(e){}applyData(r.data);toast('로그인 아이디를 저장했습니다');render()}catch(er2){b.disabled=false;$('lgSErr').textContent=String(er2&&er2.message||er2).replace(/^Error:\s*/,'')}return}
+  try{const r=await RUN('setMyPhone',TOKEN,v,l);setTok(r.token);try{LSN.setItem('toPhone',l||v)}catch(e){}applyData(r.data);toast('로그인 아이디를 저장했습니다');render()}catch(er2){b.disabled=false;$('lgSErr').textContent=String(er2&&er2.message||er2).replace(/^Error:\s*/,'')}return}
  if(id==='reload'){b.disabled=true;try{await Promise.all([loadAll(true),loadSales(true)]);render();toast('최신 데이터로 새로고침했습니다')}finally{b.disabled=false}}
  else if(id==='ms_save'&&!isAdm()){toast('매출 직접 입력은 본사임원만 할 수 있습니다')}
  else if(id==='ms_save'){const d=$('ms_d').value,v=$('ms_v').value;if(!d)return;b.disabled=true;try{await ADM('saveSale',V.br,d,v===''?'':+v,$('ms_m').value);await loadSales(false);toast('저장했습니다');render()}catch(er){toast('저장 실패');b.disabled=false}}
@@ -2681,6 +2725,8 @@ document.addEventListener('click',async e=>{if(await ctrClick(e))return;const md
  else if(id==='copyS'){const box=$('copyBox');box.value=V.tsv||'';try{await navigator.clipboard.writeText(box.value);toast('복사했습니다')}catch(er){box.style.display='block';box.select()}}
 });
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.classList&&d.classList.contains('gcard')&&d.open)geoMapInit();if(d&&d.dataset&&d.dataset.attopen){if(d.open)V.attGridOpen=d.dataset.attopen;else if(V.attGridOpen===d.dataset.attopen)V.attGridOpen=null}},true);
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.id==='fd_self'){V.fedSelf=t.value;return}if(!t||!t.dataset||!V.fedEd)return;if(t.dataset.fdn!==undefined)V.fedEd[+t.dataset.fdn].name=t.value;else if(t.dataset.fdu!==undefined)V.fedEd[+t.dataset.fdu].url=t.value.trim()});
+document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='cfgFile'||!t.files||!t.files[0])return;try{const d=JSON.parse(await t.files[0].text());if(!confirm(`공통 설정 파일(${d.at||''})을 이 서버에 넣을까요? 지금 공통 설정·급여표·공휴일이 바뀝니다.`)){t.value='';return}const r=await ADM('cfgImport',d);await loadAll();toast(`넣었습니다 · 설정 ${r.c}개 · 급여표 ${r.grades}줄 · 공휴일 ${r.hols}일`);render()}catch(x){toast('가져오지 못했습니다: '+String(x&&x.message||x).replace(/^Error:\s*/,''))}t.value=''});
 ['input','change'].forEach(ev=>document.addEventListener(ev,e=>{const t=e.target;if(t&&(t.id==='rqaN'||t.id==='rqaH'||(t.dataset&&t.dataset.rqanm!==undefined)))rqaCalc()}));
 document.addEventListener('input',e=>{const el=e.target;
  if(el.id==='geo_lat'||el.id==='geo_lng'||el.id==='geo_r'){if(el.id==='geo_lat'&&/,/.test(el.value)){const[a,c]=el.value.split(',').map(x=>parseFloat(x));if(isFinite(a)&&isFinite(c)){el.value=a.toFixed(6);$('geo_lng').value=c.toFixed(6)}}geoSync();return}
