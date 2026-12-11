@@ -326,7 +326,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}tr.sel td{backg
 </div></header>
 <main class="wrap" id="main"><p id="bootMsg">데이터를 불러오는 중입니다…</p></main>
 <script>
-window.__VER='12/10-m';
+window.__VER='12/11-a';
 window.__showErr=function(t){var m=document.getElementById('main');if(m)m.innerHTML='<div style="border:2px solid #c2381a;border-radius:8px;padding:14px 16px;margin-top:10px"><b>화면을 여는 중 오류가 났습니다</b><p style="margin:6px 0">'+String(t).replace(/[<>&]/g,'')+'</p><p class="note">이 내용을 캡처해서 보내주세요. Apps Script 편집기 왼쪽 ‘실행’ 메뉴에서 getAll 실행 기록의 오류도 함께 보면 원인을 바로 찾을 수 있습니다.</p></div>'};
 window.addEventListener('error',function(e){var src='';try{var L=('<!DOCTYPE html>\n'+document.documentElement.outerHTML).split('\n');for(var k=Math.max(0,e.lineno-3);k<Math.min(L.length,e.lineno+1);k++)src+=(k+1)+': '+L[k].slice(0,300)+'\n'}catch(x){}window.__showErr('스크립트 오류: '+e.message+' (줄 '+e.lineno+', 화면 버전 '+(window.__VER||'?')+')');var m=document.getElementById('main');if(m&&src){var pre=document.createElement('pre');pre.style.cssText='white-space:pre-wrap;font-size:12px;background:#f1f3f8;padding:10px;border-radius:6px;margin-top:8px';pre.textContent=src;m.firstChild.appendChild(pre)}});
 window.addEventListener('unhandledrejection',function(e){window.__showErr('처리되지 않은 오류: '+(e.reason&&e.reason.message||e.reason))});
@@ -562,7 +562,8 @@ function schedule(br,cal,need,mins,seed,ptRows,ct){
  const remTot=rows.filter(r=>!r.pt).reduce((a,r)=>a+(r.rem||0),0);
  return{rows,remTot,mgGap:rows.mg,mgSum,gap,gapMin:sum('min'),gapSales:sum('sales'),gapDept:{hall:gap.reduce((s,g)=>s+g.hall.min+g.hall.sales,0),kit:gap.reduce((s,g)=>s+g.kit.min+g.kit.sales,0)}};
 }
-const duty=v=>v===1||v==='1'?1:(v==='오전'||v==='오후')?.5:isPT(v)&&ptSpan(...v.split('-'))>=ptFullH?1:0;
+const SCH_OPT=[['1','근무'],['오전','오전'],['오후','오후'],['0','휴무'],['Y','연차'],['HY','반연차'],['결근','결근'],['훈','훈련'],['경','경조사']];
+const duty=v=>v===1||v==='1'?1:(v==='오전'||v==='오후'||v==='HY')?.5:isPT(v)&&ptSpan(...v.split('-'))>=ptFullH?1:0;
 const part=v=>isPT(v)&&ptSpan(...v.split('-'))<ptFullH?1:0;
 const ptLab=v=>{const[a,b]=v.split('-');const sp=ptSpan(a,b);return sp>=9?'종일':hm(a)<14?'오전':'오후'};
 function schedRows(br,ym){return D.sched.filter(r=>r['지점']===br&&r['연월']===ym).map(r=>({dept:deptKey(r['부서']),grade:r['직급'],name:r['이름'],codes:Array.from({length:31},(_,i)=>{const v=r[String(i+1)];return v===1||v==='1'?1:v===0||v==='0'?0:v})}))}
@@ -825,7 +826,11 @@ const NO_SD=['일당','파출','세척'];function tmrw(){const d=new Date(Date.p
 function mReq(){isAdm()?mApprove():mRequest()}
 /* ===== 일당 입금 정보 (지점 입력 → 경영지원 수신함) ===== */
 const PAY_T=['일당','세척'];
-function payTag(p){return p==='완료'?'<span class="tag ok" style="display:block;margin-top:3px">입금 완료</span>':p==='입금중'?'<span class="tag warn" style="display:block;margin-top:3px">입금중</span>':''}
+const chgOf=r=>{const v=String(r&&r['변경기록']||'').trim();if(!v)return null;const p=v.split('\n').pop().split(' | ');return{at:p[0]||'',who:String(p[1]||'').replace(/\(.*\)$/,''),k:p[2]||'',memo:p[3]||'',after:p[4]||'',before:String(r['원요청']||'')}};
+const chgTxt=r=>{const c=chgOf(r);return c?`${c.k} · 사유: ${c.memo} · 변경 전 ${c.before} · 변경 후 ${c.after}`:''};
+const chgBox=r=>{const c=chgOf(r);return c?`<div style="margin:4px 0 2px;padding:6px 9px;background:#f3f5f9;border-left:3px solid #1d2a52;border-radius:6px;font-size:12.5px;line-height:1.55;color:var(--ink)"><b>${esc(c.k)}</b> · 사유: ${esc(c.memo)} · 변경 전 ${esc(c.before)} · 변경 후 <b>${esc(c.after)}</b><br><span style="color:var(--mut)">${esc(c.who)} · ${esc(c.at)}</span></div>`:''};
+
+function payTag(p){return p==='차액확인'?'<span class="tag bad" style="display:block;margin-top:3px">차액 확인 필요</span>':p==='차액처리'?'<span class="tag ok" style="display:block;margin-top:3px">차액 처리됨</span>':p==='취소'?'<span class="tag mut" style="display:block;margin-top:3px">입금 안 함</span>':p==='완료'?'<span class="tag ok" style="display:block;margin-top:3px">입금 완료</span>':p==='입금중'?'<span class="tag warn" style="display:block;margin-top:3px">입금중</span>':''}
 function payRows(key,names){V.pf=V.pf||{};const cur=V.pf[key]||[];const N=names&&names.length?names:[''];
  const L=N.map((nm,k)=>{const prev=cur.find(p=>p&&p.name&&p.name===nm)||(!nm?cur[k]:null)||{};return Object.assign({name:nm,bank:'',acct:'',rrn:'',img:'',mime:'',imgName:''},prev,{name:nm||prev.name||''})});V.pf[key]=L;
  return`<details class="mcx pay" ${key!=='new'||L.some(p=>p.acct||p.rrn||p.img||p.keep)?'open':''}><summary><b>입금 정보</b> <small>경영지원이 입금할 때 써요 · 경영지원만 볼 수 있어요</small></summary>${L.map((p,k)=>`<div class="mform" style="margin-top:8px;border-top:1px dashed var(--line);padding-top:8px">
@@ -837,16 +842,17 @@ function payRows(key,names){V.pf=V.pf||{};const cur=V.pf[key]||[];const N=names&
 function payCollect(key){return((V.pf||{})[key]||[]).filter(p=>p.name&&(p.acct||p.rrn||p.img||p.bank||p.keep)).map(p=>({name:p.name,bank:p.bank,acct:p.acct,rrn:p.rrn,img:p.img||'',mime:p.mime||'',keepImg:p.keepImg||'',keep:!!p.keep}))}
 function payEditBox(id){const r=(D.requests||[]).find(o=>o['ID']===id);if(!r)return'';const names=String(r['이름']||'').split(',').map(x=>x.trim()).filter(Boolean);
  return`<div class="mcx" style="margin:6px 0 10px">${r['입금정보']?`<p class="note" style="margin:0 0 6px">저장된 정보: ${esc(r['입금정보'])}</p>`:''}${payRows('e:'+id,names)}<div class="row" style="gap:6px;margin-top:8px"><button type="button" class="g" data-paycancel="1" style="flex:1">닫기</button><button type="button" data-paysave="${esc(id)}" style="flex:2">입금 정보 저장</button></div></div>`}
-function inboxView(){const L=(D.inbox||[]).slice().sort((a,b)=>String(b['사용일']).localeCompare(String(a['사용일']))),W=L.filter(r=>r['입금상태']!=='완료'),F=L.filter(r=>r['입금상태']==='완료'),pc=window.innerWidth>=900&&!(navigator.maxTouchPoints>0&&window.innerWidth<1100&&/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent));
+function inboxView(){const L=(D.inbox||[]).slice().sort((a,b)=>String(b['사용일']).localeCompare(String(a['사용일']))),W=L.filter(r=>r['상태']==='승인'&&!['완료','차액확인','차액처리','취소'].includes(r['입금상태'])),K=L.filter(r=>r['입금상태']==='차액확인'),F=L.filter(r=>r['입금상태']==='완료'||r['입금상태']==='차액처리'),X=L.filter(r=>r['입금상태']==='취소'),pc=window.innerWidth>=900&&!(navigator.maxTouchPoints>0&&window.innerWidth<1100&&/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent));
  const row=r=>{const v=V.payV&&V.payV.id===r['ID']?V.payV:null;return`<div class="mrow" style="flex-wrap:wrap"><div style="flex:1;min-width:0"><b>${esc(r['지점'])} · ${mDn(r['사용일'])} ${esc(r['유형'])} · ${esc(String(r['이름']||r['인원']+'명').replace(/,/g,', '))}</b>
-  <small class="d">${nf(+r['금액']||0)}원 · 승인 ${esc(r['결정자']||'')} ${esc(String(r['결정일시']||'').slice(5,16))}${r['입금상태']==='완료'?` · 입금 ${esc(String(r['입금일시']).slice(5,16))} ${esc(r['입금처리자']||'')}`:''}</small>
-  <small class="d" style="color:${r.hasPay?'var(--ink)':'var(--bad)'}">${r.hasPay?esc(r['입금정보']):'입금 정보 없음 · 지점에 요청해 주세요'}</small></div>
+  ${chgBox(r)}<small class="d">${chgOf(r)?'':nf(+r['금액']||0)+'원 · '}승인 ${esc(r['결정자']||'')} ${esc(String(r['결정일시']||'').slice(5,16))}${r['입금상태']==='완료'?` · 입금 ${esc(String(r['입금일시']).slice(5,16))} ${esc(r['입금처리자']||'')}`:''}</small>
+  ${r['상태']==='취소'?'':`<small class="d" style="color:${r.hasPay?'var(--ink)':'var(--bad)'}">${r.hasPay?esc(r['입금정보']):'입금 정보 없음 · 지점에 요청해 주세요'}</small>`}</div>
   <div class="mr" style="display:flex;flex-direction:column;gap:4px;align-items:flex-end">${payTag(r['입금상태']||'입금중')}${r.hasPay?(pc?`<button type="button" class="s g" data-payview="${esc(r['ID'])}">${v?'닫기':'정보 보기'}</button>`:'<small class="note" style="margin:0">PC에서 볼 수 있어요</small>'):''}
-  ${r['입금상태']==='완료'?`<button type="button" class="s g" data-paydone="${esc(r['ID'])}|0">완료 취소</button>`:`<button type="button" class="s" data-paydone="${esc(r['ID'])}|1">입금 완료</button>`}</div>
+  ${r['입금상태']==='차액확인'?`<button type="button" class="s" data-payack="${esc(r['ID'])}">차액 처리 완료</button>`:r['입금상태']==='차액처리'||r['입금상태']==='취소'?'':r['입금상태']==='완료'?`<button type="button" class="s g" data-paydone="${esc(r['ID'])}|0">완료 취소</button>`:`<button type="button" class="s" data-paydone="${esc(r['ID'])}|1">입금 완료</button>`}</div>
   ${v?`<div style="flex-basis:100%;margin-top:8px">${v.list.map(p=>`<div class="payv"><div><span>이름</span><b>${esc(p.name)}</b></div><div><span>은행</span><b>${esc(p.bank||'-')}</b></div><div><span>계좌</span><b>${esc(p.acct||'-')}</b></div><div><span>주민번호</span><b>${esc(p.rrn||'-')}</b></div>${p.img?`<img src="data:${esc(p.mime)};base64,${p.img}" alt="신분증">`:''}</div>`).join('')}</div>`:''}</div>`};
  $('main').innerHTML=`<h2>수신함</h2><p class="note" style="margin:0 0 8px">브랜드관리자가 승인한 일당·세척 요청이 들어와요. 입금하고 ‘입금 완료’를 누르면 지점·브랜드관리자 결재함에 ‘입금 완료’로 보여요.</p>
+  ${K.length?`<h3 class="mh" style="color:var(--bad)">차액 확인 필요 <small>${K.length}</small></h3><p class="note" style="margin:0 0 6px">입금한 뒤에 지점에서 수정·취소한 건이에요. 환수·차액을 처리하고 ‘차액 처리 완료’를 눌러 주세요.</p><div class="mbox">${K.map(row).join('')}</div>`:''}
   <h3 class="mh">입금할 것 <small style="color:var(--mut)">${W.length}</small></h3><div class="mbox">${W.length?W.map(row).join(''):'<div class="mrow"><small>입금할 요청이 없습니다</small></div>'}</div>
-  <h3 class="mh">입금 완료 <small style="color:var(--mut)">${F.length} · 최근 100일</small></h3><div class="mbox">${F.length?F.slice(0,V.ibAll?999:15).map(row).join(''):'<div class="mrow"><small>아직 없습니다</small></div>'}</div>${F.length>15&&!V.ibAll?'<button type="button" class="g s" id="ibAll" style="margin-top:6px">전체 보기</button>':''}`}
+  <h3 class="mh">입금 완료 <small style="color:var(--mut)">${F.length} · 최근 100일</small></h3><div class="mbox">${F.length?F.slice(0,V.ibAll?999:15).map(row).join(''):'<div class="mrow"><small>아직 없습니다</small></div>'}</div>${F.length>15&&!V.ibAll?'<button type="button" class="g s" id="ibAll" style="margin-top:6px">전체 보기</button>':''}${X.length?`<details class="mdone" style="margin-top:10px"><summary>지점에서 취소한 건 ${X.length} <small>입금하지 않아요</small></summary><div class="mbox">${X.map(row).join('')}</div></details>`:''}`}
 function mLvCard(l){const I=lvImpact(l),ds=String(l['날짜']),key=`${l['지점']}|${ds}|${l['이름']}`;
  return`<div class="mcx"><div class="hd"><b>${esc(l['지점'])} · ${mDn(ds)} 휴무${ds.slice(0,7)>D.today.slice(0,7)?' <span class="tag mut">익월 수정</span>':''}</b>${I.v?`<span class="tag ${I.v.c}">${esc(I.v.t)}</span>`:''}</div>
   <div class="ln">${esc(I.e['부서']||'')} ${esc(I.e['직급']||'')} <b>${esc(l['이름'])}</b> · ${esc(l['사유']||'사유 없음')}</div>${(d=>d.length?`<div class="ln2">${d.map(x=>`<button type="button" class="s g" data-docview="${esc(x['ID'])}" data-docbr="${esc(l['지점'])}">📎 ${esc(x['구분'])} 서류 보기</button>`).join(' ')}</div>`:/병가|훈련|예비군|경조/.test(l['사유']||'')?'<div class="ln2"><b class="up">서류 미첨부</b> · 월말 근태에서 첨부 가능</div>':'')(docsOf(l['지점'],l['이름'],String(l['날짜'])))}
@@ -888,7 +894,7 @@ function mApprove(){if(isHQ()){mApproveHQ();return}const sc=V.br==='*'?brsOfBran
  const LG=[];LV.forEach(l=>{const g=LG.find(x=>x.l['지점']===l['지점']&&x.l['이름']===l['이름']&&String(x.l['사유']||'')===String(l['사유']||'')&&(Date.parse(String(l['날짜']))-Date.parse(String(x.e)))/864e5===1);if(g){g.e=String(l['날짜']);g.all.push(l)}else LG.push({l,e:String(l['날짜']),all:[l]})});
  const cards=(f==='all'||f==='st'?SQ.map(mStCard):[]).concat(f==='all'||f==='lv'?LG.map(g=>g.all.length>1?mLvGroup(g):mLvCard(g.l)):[]).concat(f==='all'||f==='rq'?RQ.map(mRqCard):[]);
  h+=cards.length?cards.join(''):`<div class="mbox"><div class="mrow"><div><b>승인을 기다리는 요청이 없습니다</b><small class="d">새 요청이 오면 홈에 ‘처리할 일’로 표시됩니다</small></div><span class="tag ok">✓</span></div></div>`;
- const done=[...D.requests.filter(r=>sc.includes(r['지점'])&&r['상태']!=='대기'&&r['결정일시']).map(r=>({t:r['결정일시'],k:`${r['지점']} · ${mDn(r['사용일'])} ${r['유형']}${r['이름']?' · '+String(r['이름']).replace(/,/g,', '):''}`,st:r['상태'],by:r['결정자'],m:r['결정메모'],pay:r['입금상태']})),
+ const done=[...D.requests.filter(r=>sc.includes(r['지점'])&&r['상태']!=='대기'&&r['결정일시']).map(r=>({t:r['결정일시'],k:`${r['지점']} · ${mDn(r['사용일'])} ${r['유형']}${r['이름']?' · '+String(r['이름']).replace(/,/g,', '):''}`,st:r['상태'],by:r['결정자'],m:[r['결정메모'],chgTxt(r)].filter(Boolean).join(' · '),pay:r['입금상태']})),
   ...(D.leaves||[]).filter(l=>sc.includes(l['지점'])&&lvSt(l)!=='대기'&&l['결정일시']).map(l=>({t:l['결정일시'],k:`${l['지점']} · ${mDn(l['날짜'])} ${l['이름']} 휴무`,st:lvSt(l),by:l['결정자'],m:l['결정메모']}))].sort((a,b)=>String(b.t).localeCompare(String(a.t))).slice(0,15);
  {const lim=(t=>{const d=new Date(Date.parse(t+'T00:00:00')-6*864e5);return`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`})(D.today),W=(D.schChg||[]).filter(o=>sc.includes(o['지점'])&&String(o['날짜'])>=lim).sort((a,b)=>String(b['입력일시']).localeCompare(String(a['입력일시'])));
   if(W.length)h+=`<details class="mdone" ${V.schOpen?'open':''}><summary>지점에서 바로 반영한 근무 변경 ${W.length}건 <small>최근 7일 · 알림</small></summary><div class="mbox">${W.slice(0,20).map(o=>`<div class="mrow"><div><b>${esc(o['지점'])} · ${mDn(o['날짜'])} ${esc(o['이름'])}</b><small class="d">${esc(o['변경'])}${o['대신']?` · ${esc(o['대신'])} 대신 (휴무로)`:''} · ${esc(o['입력자']||'')} ${esc(String(o['입력일시']).slice(5,16))}</small></div></div>`).join('')}</div></details>`}
@@ -897,7 +903,7 @@ function mApprove(){if(isHQ()){mApproveHQ();return}const sc=V.br==='*'?brsOfBran
 function mRequest(){const br=V.br,ym=V.ym,f=V.mf2||'전체';
  if(!V.mq||V.mq.br!==br){const ros=roster(br);V.mq={br,type:'일당',date:ym===D.today.slice(0,7)?tmrw():ym<D.today.slice(0,7)?tmrw():ym+'-01',dept:'주방',task:'',cnt:1,hrs:cbr(br).ptH,why:'',name:ros[0]?ros[0]['이름']:''}}
  const q=V.mq,T=q.type;
- const L=[...D.requests.filter(r=>r['지점']===br&&String(r['사용일']).slice(0,7)===ym).map(r=>({t:r['요청일시'],d:r['사용일'],k:`${r['유형']} · ${r['부서']}${r['업무']?' '+r['업무']:''} ${r['이름']?String(r['이름']).replace(/,/g,', '):r['인원']+'명'}${r['시간']&&r['유형']!=='PT'?` ${r['시간']}h`:''} · ${nf(r['금액'])}원`,st:r['상태'],m:r['결정메모'],w:r['사유'],pay:r['입금상태'],pid:PAY_T.includes(r['유형'])&&r['상태']!=='반려'&&r['입금상태']!=='완료'?r['ID']:'',pinfo:r['입금정보']||''})),
+ const L=[...D.requests.filter(r=>r['지점']===br&&String(r['사용일']).slice(0,7)===ym).map(r=>({t:r['요청일시'],d:r['사용일'],k:`${r['유형']} · ${r['부서']}${r['업무']?' '+r['업무']:''} ${r['이름']?String(r['이름']).replace(/,/g,', '):r['인원']+'명'}${r['시간']&&r['유형']!=='PT'?` ${r['시간']}h`:''} · ${nf(r['금액'])}원`,st:r['상태'],m:[r['결정메모'],chgTxt(r)].filter(Boolean).join(' · '),w:r['사유'],pay:r['입금상태'],pid:PAY_T.includes(r['유형'])&&r['상태']!=='반려'&&r['상태']!=='취소'&&r['입금상태']!=='완료'&&r['입금상태']!=='차액확인'&&r['입금상태']!=='차액처리'?r['ID']:'',pinfo:r['입금정보']||''})),
   ...(D.leaves||[]).filter(l=>l['지점']===br&&String(l['날짜']).slice(0,7)===ym).map(l=>({t:l['입력일시'],d:l['날짜'],k:`휴무 · ${l['이름']}`,st:lvSt(l),m:l['결정메모'],w:l['사유'],del:lvSt(l)==='대기'?`${l['날짜']}|${l['이름']}`:''}))].sort((a,b)=>String(b.t).localeCompare(String(a.t)));
  const cnt=k=>k==='전체'?L.length:L.filter(x=>(k==='검토 중'?'대기':k)===x.st).length;
  let h=`<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">요청 · ${+ym.slice(5)}월</h2><button type="button" id="mqNew" class="${V.mqOpen?'g':''}">${V.mqOpen?'닫기':'+ 새 요청'}</button></div>`;
@@ -937,9 +943,23 @@ async function mqSend(b){const q=V.mq;if(!q.date){toast('날짜를 넣어 주세
 
 /* ---- 본사임원 폰 스케줄: 지점별 스케줄 기준 인건비율 + 날짜별 인원·승인 내역 (보기 전용) ---- */
 /* 오전·오후 판정 (정규: 종일/오전/오후 · PT: 근무시간 · 일당: 요청 시간대) */
+/* 당일 일당·파출·PT 조정: 승인된 요청을 수정 / 취소 */
+function rqAdjBox(br,dt){const can=!isSup()&&!isHQ()&&dt>=ymdAdd(D.today,0,-1),L=(D.requests||[]).filter(r=>r['지점']===br&&String(r['사용일'])===dt&&(r['상태']==='승인'||(r['상태']==='취소'&&r['변경기록'])));if(!L.length)return'';
+ const lab=r=>`${esc(r['유형'])} · ${esc(r['부서']||'')} ${r['이름']?esc(String(r['이름']).replace(/,/g,', ')):(+r['인원']||1)+'명'}${+r['시간']&&r['유형']!=='PT'?` ${+r['시간']}h`:''}`;
+ const row=r=>{const id=String(r['ID']),cx=r['상태']==='취소',op=V.rqa&&V.rqa.id===id?V.rqa.mode:'',nms=String(r['이름']||'').split(',').map(x=>x.trim()).filter(Boolean);
+  let f='';if(op==='cancel')f=`<div class="afx"><small class="d" style="margin-bottom:6px">이 요청을 취소합니다. 인건비에서 빠지고 브랜드관리자에게 기록이 남아요.${PAY_T.includes(r['유형'])?' 입금 대상에서도 빠집니다.':''}</small><input id="rqaMemo" placeholder="사유 (예: 매출 저조)" style="width:100%;margin-bottom:6px"><div class="row" style="gap:6px"><button type="button" class="s g" data-rqa="|">닫기</button><button type="button" class="s" style="flex:1;background:var(--bad)" data-rqago="${esc(id)}|cancel">취소 확정</button></div></div>`;
+  else if(op==='edit')f=`<div class="afx" data-rqa0="${+r['인원']||1}|${+r['시간']||0}|${+r['금액']||0}"><small class="d" style="margin-bottom:6px">바꿀 내용을 넣으세요. 금액은 인원·시간 비율로 자동 계산되고 직접 고칠 수도 있어요.</small>
+   ${nms.length?`<div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:6px">${nms.map(n=>`<label class="mpchk" style="margin:0"><input type="checkbox" data-rqanm="${esc(n)}" checked> ${esc(n)}</label>`).join('')}</div>`:`<label class="note" style="display:block;margin:0 0 4px">인원 <input id="rqaN" type="number" min="1" max="${+r['인원']||1}" value="${+r['인원']||1}" style="width:5em"> 명</label>`}
+   ${+r['시간']?`<label class="note" style="display:block;margin:0 0 4px">시간 <input id="rqaH" type="number" min="1" step="0.5" value="${+r['시간']}" style="width:5em"> 시간</label>`:''}
+   <label class="note" style="display:block;margin:0 0 6px">금액 <input id="rqaA" type="number" min="0" step="1000" value="${+r['금액']||0}" style="width:8em"> 원</label>
+   <input id="rqaMemo" placeholder="사유 (예: 매출 저조로 2시간 일찍 퇴근)" style="width:100%;margin-bottom:6px"><div class="row" style="gap:6px"><button type="button" class="s g" data-rqa="|">닫기</button><button type="button" class="s" data-rqago="${esc(id)}|edit" style="flex:1">저장</button></div></div>`;
+  return`<div class="mrow" style="flex-wrap:wrap"><div><b>${lab(r)}</b><small class="d">${cx?'0원':nf(+r['금액']||0)+'원'}</small>${chgBox(r)}</div><div class="mr" style="display:flex;gap:4px;align-items:center">${cx?'<span class="tag mut">취소</span>':can?`<button type="button" class="s g" data-rqa="${esc(id)}|edit">수정</button><button type="button" class="s g" data-rqa="${esc(id)}|cancel" style="color:var(--bad)">취소</button>`:'<span class="tag ok">승인</span>'}${payTag(r['입금상태'])}</div>${f}</div>`};
+ return`<div class="mbox" style="margin-top:14px"><div class="mboxh"><b>${dt===D.today?'오늘':mDn(dt)} 일당·파출·추가 PT</b><span>수정 · 취소</span></div>${L.map(row).join('')}</div>`}
+function rqaCalc(){const bx=document.querySelector('[data-rqa0]');if(!bx)return;const[n0,h0,a0]=bx.dataset.rqa0.split('|').map(Number),cb=bx.querySelectorAll('[data-rqanm]'),n=cb.length?[...cb].filter(x=>x.checked).length:+(($('rqaN')||{}).value||n0),h=$('rqaH')?+$('rqaH').value||h0:h0;
+ const a=Math.round(a0*(n0?n/n0:1)*(h0?h/h0:1)/1000)*1000;if($('rqaA'))$('rqaA').value=Math.max(0,a)}
 function slotOfR(r,i){const v=r.codes[i];if(r.sup)return'';const amE=hm(String(C.amTime||'10:00-15:00').split('-')[1]),pmS=hm(String(C.pmTime||'17:00-22:00').split('-')[0]);
  if(r.nr){const s=(r.slot||[])[i]||'';return s==='오전'?'am':s==='오후'?'pm':s==='종일'?'both':''}
- if(v==='오전')return'am';if(v==='오후')return'pm';if(isPT(v)){const[a,b]=v.split('-').map(hm),e=b<a?b+24:b,am=a<amE,pm=e>pmS;return am&&pm?'both':am?'am':pm?'pm':((a+e)/2<(amE+pmS)/2?'am':'pm')}return duty(v)>0?'both':''}
+ if(v==='오전'||v==='HY')return'am';if(v==='오후')return'pm';if(isPT(v)){const[a,b]=v.split('-').map(hm),e=b<a?b+24:b,am=a<amE,pm=e>pmS;return am&&pm?'both':am?'am':pm?'pm':((a+e)/2<(amE+pmS)/2?'am':'pm')}return duty(v)>0?'both':''}
 function slTags(k){return k==='both'?'<span class="sl am">오전</span><span class="sl pm">오후</span>':k==='am'?'<span class="sl am">오전</span>':k==='pm'?'<span class="sl pm">오후</span>':''}
 /* 근무자 보고 블록: 홀·주방 버튼 → 누르면 이름 · 오전/오후 */
 function wkBlock(br,ym,i,key){const LS=liveSched(br,ym);if(!LS)return'<p class="note">스케줄이 없습니다</p>';const dt=dstr(ym,i+1);
@@ -970,13 +990,13 @@ function mSchedHQ(){const ym=V.ym,brs=brsOfBrand(),L=brs.map(br=>({br,x:schData(
  $('main').innerHTML=h}
 /* 본사임원: 승인 내역 (처리 버튼 없음) · 요청자 → 처리자, 그날 인건비율 전→후 */
 function mApproveHQ(){const sc=brsOfBrand(),f=V.hqf||'all',SD={},day=(br,ds)=>{const ym=ds.slice(0,7),k=br+'|'+ym;if(!(k in SD))SD[k]=schData(br,ym);const x=SD[k];if(!x)return null;const i=+ds.slice(8)-1;return{s:x.o.out.sales[i],t:x.o.out.tot[i]}};
- const all=(D.requests||[]).filter(r=>sc.includes(r['지점'])&&r['상태']!=='취소'),cnt=k=>all.filter(r=>k==='all'||r['상태']===k).length;
+ const all=(D.requests||[]).filter(r=>sc.includes(r['지점'])&&(r['상태']!=='취소'||r['변경기록'])),cnt=k=>all.filter(r=>k==='all'||r['상태']===k).length;
  const L=all.filter(r=>f==='all'||r['상태']===f).sort((a,b)=>String(b['결정일시']||b['요청일시']).localeCompare(String(a['결정일시']||a['요청일시']))).slice(0,V.hqAll?500:40);
  const rt=(a,b)=>b?pct(a/b):'—';
  let h=`<h2>결재함</h2><div class="mseg">${[['all','전체'],['대기','대기'],['승인','승인'],['반려','반려']].map(([k,t])=>`<button type="button" data-hqf="${k}" class="${f===k?'on':''}">${t} ${cnt(k)}</button>`).join('')}</div>`;
  h+=`<div class="scroll hqt"><table><thead><tr><th>지점 · 내용</th><th>요청</th><th>처리</th><th>인건비율</th></tr></thead><tbody>${L.map(r=>{const d=day(r['지점'],String(r['사용일'])),amt=+r['금액']||0,ok=r['상태']==='승인',pd=r['상태']==='대기';
-  const b0=d?(ok?d.t-amt:d.t):null,b1=d?(ok?d.t:d.t+amt):null;
-  return`<tr><td><b>${esc(r['지점'])} ${esc(String(r['사용일']).slice(5).replace('-','/'))}</b><small>${esc(r['유형'])} ${esc(r['부서']||'')} ${+r['인원']||1}명 · ${man(amt)}</small></td><td>${esc(String(r['요청자']||'').replace(/\(.*\)$/,''))}<small>${esc(String(r['요청일시']||'').slice(5,10))}</small></td><td><span class="tag ${ok?'ok':pd?'warn':'bad'}">${pd?'대기':esc(r['상태'])}</span>${pd?'':`<small>${esc(String(r['결정자']||'').replace(/\(.*\)$/,''))}</small>`}</td><td class="nw">${d&&d.s?`<small style="margin:0">${rt(b0,d.s)} →</small><b class="${b1/d.s>C.rate/100?'up':''}">${rt(b1,d.s)}</b>`:'—'}</td></tr>`}).join('')||'<tr><td colspan="4" class="note">내역이 없습니다</td></tr>'}</tbody></table></div>`;
+  const cx=r['상태']==='취소',b0=d?(ok?d.t-amt:d.t):null,b1=d?(ok?d.t:cx?d.t:d.t+amt):null;
+  return`<tr><td><b>${esc(r['지점'])} ${esc(String(r['사용일']).slice(5).replace('-','/'))}</b><small>${esc(r['유형'])} ${esc(r['부서']||'')} ${+r['인원']||1}명 · ${man(amt)}</small>${chgOf(r)?`<small>${esc(chgTxt(r))}</small>`:''}</td><td>${esc(String(r['요청자']||'').replace(/\(.*\)$/,''))}<small>${esc(String(r['요청일시']||'').slice(5,10))}</small></td><td><span class="tag ${ok?'ok':pd?'warn':'bad'}">${pd?'대기':esc(r['상태'])}</span>${pd?'':`<small>${esc(String(r['결정자']||'').replace(/\(.*\)$/,''))}</small>`}</td><td class="nw">${d&&d.s?`<small style="margin:0">${rt(b0,d.s)} →</small><b class="${b1/d.s>C.rate/100?'up':''}">${rt(b1,d.s)}</b>`:'—'}</td></tr>`}).join('')||'<tr><td colspan="4" class="note">내역이 없습니다</td></tr>'}</tbody></table></div>`;
  if(!V.hqAll&&all.filter(r=>f==='all'||r['상태']===f).length>40)h+=`<button type="button" class="g s" id="hqAll" style="margin-top:8px">전체 보기</button>`;
  $('main').innerHTML=h}
 /* ---- 폰 스케줄 (당월 / 익월 / 월말) ---- */
@@ -1009,7 +1029,7 @@ function attCalc(br,ym){const S=liveSched(br,ym);if(!S)return null;
    if(r.pt)return isPT(v)?String(ptSpan(...v.split('-'))):'';
    const lv=(D.leaves||[]).find(q=>q['지점']===br&&q['이름']===r.name&&String(q['날짜'])===ds&&lvSt(q)==='승인');
    if(lv&&/병가|훈련|예비군|민방위|경조|연차|반차/.test(String(lv['사유']||''))){const w=String(lv['사유']);return/병가/.test(w)?'병':/훈련|예비군|민방위/.test(w)?'훈':/경조/.test(w)?'경':/반차/.test(w)&&/연차/.test(w)?'HY':/연차/.test(w)?'Y':'H'}
-   if(v===1||v==='1')return'1';if(v==='오전'||v==='오후')return'H';if(v==='결근')return'결';
+   if(v===1||v==='1')return'1';if(v==='오전'||v==='오후')return'H';if(v==='결근')return'결';if(['Y','HY','훈','경','병'].includes(v))return v;
    if(v==='요청휴무'){const l=lv,w=String(l&&l['사유']||'');return/병가/.test(w)?'병':/훈련|예비군|민방위/.test(w)?'훈':/경조/.test(w)?'경':/반차/.test(w)&&/연차/.test(w)?'HY':/연차/.test(w)?'Y':/반차/.test(w)?'H':'0'}
    return'0'});
   const saved=sv['코드']?String(sv['코드']).split(',').map(c=>c==='-'?null:c):null,codes=saved&&saved.length>=n?saved.slice(0,n):auto;
@@ -1714,17 +1734,20 @@ function mgrCard(br,g){const L=mgrList(br);if(!L.length)return'';const t=D.today
   return`<div class="mrow" style="flex-wrap:wrap"><div><b>${esc(nm)}</b> <small>${esc(e['직급'])}</small><small class="d">예정 ${esc(String(e['출근시간']||'')||'오픈')}${ok?'':' · 위치 동의 전'}</small></div><div class="mr" style="display:flex;gap:4px;align-items:center">${r}</div>${sign}</div>`};
  return`<h3 class="mh">홀 관리자 본인 출근 <small style="font-weight:400">이 폰에서 바로 · 매장 반경 안에서</small></h3><div class="mbox">${L.map(row).join('')}</div><p class="note" style="margin:4px 0 0">주방 관리자와 다른 직원은 각자 폰에서 ‘근태 → PIN’으로 찍습니다.</p>`}
 function mReport(){const br=V.br==='*'?brsOfBrand()[0]:V.br,T=attToday(br),g=geoOfC(br),op=V.afx||'';
- const btn=(lab,v,cls)=>`<button type="button" class="s${cls?' '+cls:''}" data-afgo="${esc(v)}">${lab}</button>`;
+ const btn=(lab,v,cls)=>`<button type="button" class="s${cls?' '+cls:''}" data-afgo="${esc(v)}">${lab}</button>`,ab=(lab,v,cls)=>`<button type="button" class="s${cls?' '+cls:''}" data-afadj="${esc(v)}">${lab}</button>`;
  const opts=x=>{if(op!==x.nm)return'';let o='';
   if(x.extra){const sw=T.miss.filter(m=>!m.nr&&!m.pt&&m.dept===x.dept),sw2=T.miss.filter(m=>!m.nr&&!m.pt&&m.dept!==x.dept);
    o=`<small class="d" style="margin-bottom:6px">스케줄에 없던 출근입니다. 어떻게 반영할까요? 바로 반영되고 브랜드관리자에게 기록이 남습니다.</small><div class="row" style="gap:6px;flex-wrap:wrap">${btn('추가 근무',`extra|${x.nm}|`)}${x.pt?'':[...sw,...sw2].map(m=>btn(`${esc(m.nm)} 대신`,`swap|${x.nm}|${m.nm}`,'g')).join('')}</div>`}
-  else o=`<small class="d" style="margin-bottom:6px">예정 ${esc(x.st)}인데 출근 기록이 없습니다. 출근했으면 ‘현장 확인’, 아니면 아래에서 정리해 주세요.</small><div class="row" style="gap:6px;flex-wrap:wrap">${btn('결근','absent|'+x.nm+'|','bad')}${x.pt?'':btn('휴무로 변경','off|'+x.nm+'|','g')}</div>`;
+  else if(x.a){const LS=liveSched(br,T.t.slice(0,7)),rr=LS&&LS.rows.find(q=>q.name===x.nm&&!q.nr),cur=rr?String(rr.codes[+T.t.slice(8)-1]||''):'';
+   o=x.pt?`<div class="row" style="gap:6px"><input data-afpt="${esc(x.nm)}" value="${esc(cur)}" placeholder="17:00-20:00" style="flex:1;min-height:34px"><button type="button" class="s" data-afadj="pttime|${esc(x.nm)}|">시간 저장</button></div>`
+    :`<div class="row" style="gap:6px;flex-wrap:wrap">${cur==='오전'||cur==='오후'||cur==='HY'?`<span class="tag inf">지금 ${cur==='HY'?'HY':'H'}</span>${ab('근무로 되돌리기','half|'+x.nm+'|1','g')}`:ab('H','half|'+x.nm+'|오전')+ab('HY(반연차)','half|'+x.nm+'|HY','g')}</div>`}
+  else o=`<small class="d" style="margin-bottom:6px">예정 ${esc(x.st)}인데 출근 기록이 없습니다. 출근했으면 ‘현장 확인’, 아니면 아래에서 정리해 주세요.</small><div class="row" style="gap:6px;flex-wrap:wrap">${btn('결근','absent|'+x.nm+'|','bad')}${x.pt?`<button type="button" class="s g" data-afadj="ptoff|${esc(x.nm)}|">휴무로 변경</button>`:btn('휴무로 변경','off|'+x.nm+'|','g')}</div>`;
   return`<div class="afx">${o}</div>`};
  const row=x=>{let tag;
   if(x.absent)tag='<span class="tag bad">결근</span>';
   else if(x.out)tag=`<span class="tag inf">${esc(x.out)} 지원</span>`;
   else if(x.sup)tag='<span class="tag ok">지원 출근</span>';
-  else if(x.a)tag=x.extra?`<span class="tag inf">스케줄 외</span><button type="button" class="s" data-afx="${esc(x.nm)}">반영</button>`:x.late>5&&isHQ()?`<span class="tag warn">지각 ${x.late}분</span>`:'<span class="tag ok">출근</span>';
+  else if(x.a)tag=x.extra?`<span class="tag inf">스케줄 외</span><button type="button" class="s" data-afx="${esc(x.nm)}">반영</button>`:(x.late>5&&isHQ()?`<span class="tag warn">지각 ${x.late}분</span>`:'<span class="tag ok">출근</span>')+(x.nr||isHQ()?'':`<button type="button" class="s g" data-afx="${esc(x.nm)}">조정</button>`);
   else if(x.wait)tag=`<span class="tag mut">${esc(x.st)} 출근 예정</span>`;
   else tag=`<button type="button" class="s" data-mpunch="${esc(x.nm)}">현장 확인</button>${x.nr?'':`<button type="button" class="s g" data-afx="${esc(x.nm)}">정리</button>`}`;
   return`<div class="mrow${x.wait?' mute':''}" style="flex-wrap:wrap"><div>${x.nr?`<b>${esc(x.kind)}</b> <small>승인</small>`:`<b>${esc(x.nm)}</b>${x.sup?' <span class="tag sup">지원</span>':''} <small>${x.pt?'PT':esc(x.kind)}</small>`}<small class="d">${x.sup?`${esc(x.sup)} 소속`:x.out?`오늘 ${esc(x.out)}로 지원 근무`:x.extra?'스케줄에 없음':`예정 ${esc(x.st)}`}${x.a?` · 출근 ${esc(x.a['시각'])}${x.a['판정']==='현장확인'?' (현장확인)':''}`:''}</small></div><div class="mr" style="display:flex;gap:4px;align-items:center">${tag}</div>${opts(x)}</div>`};
@@ -1734,6 +1757,7 @@ function mReport(){const br=V.br==='*'?brsOfBrand()[0]:V.br,T=attToday(br),g=geo
  const ord=x=>x.out?6:x.sup?5:x.extra?3:x.wait?2:x.absent?4:x.a?1:0;
  for(const dk of['hall','kit']){const L=T.L.filter(x=>x.dept===dk).sort((a,b)=>ord(a)-ord(b)||String(a.st).localeCompare(String(b.st)));if(L.length)h+=`<div class="mbox" style="margin-top:14px"><div class="mboxh"><b>${dk==='hall'?'홀':'주방'}</b><span>출근 ${L.filter(x=>x.a&&!x.out&&!x.sup).length} / 예정 ${L.filter(x=>!x.absent&&!x.extra&&!x.sup&&!x.out).length}${L.some(x=>x.sup)?` · 지원 ${L.filter(x=>x.sup).length}`:''}</span></div>${L.map(row).join('')}</div>`}
  if(!T.L.length)h+='<p>오늘 스케줄에 근무자가 없습니다.</p>';
+ h+=rqAdjBox(br,T.t);
  h+=`<button type="button" id="rptImg" style="width:100%;margin-top:14px;min-height:46px">보고 이미지 만들기 · 카톡 공유</button><p class="note" style="margin:6px 0 0">출근 시각이 아직 안 된 직원은 ‘출근 예정’으로 따로 보여 미출근에 넣지 않습니다. 직원별 출근 시각은 근무자 탭에서 정합니다. ‘현장 확인’은 앱이 없거나 위치가 안 잡히는 직원을 눈으로 확인하고 누르는 버튼입니다.</p>`;
 const slTg=k=>{const t=(c,b,f)=>`<span style="display:inline-block;font-size:11px;font-weight:700;border-radius:8px;padding:1px 7px;margin-left:4px;background:${b};color:${f}">${c}</span>`;return(k==='am'||k==='both'?t('오전','#fff4d0','#7a5a00'):'')+(k==='pm'||k==='both'?t('오후','#e3e9f7','#1d4f91'):'')};
  const right=x=>x.out?`<span style="color:#3b5bdb;font-size:12px">${esc(x.out)} 지원</span>`:x.absent?'<b style="color:#c2381a;font-size:12px">결근</b>':slTg(x.slot||'both');
@@ -2133,11 +2157,11 @@ function dayCard(S,o,i){const x=S.F.cal.days[i],ym=V.ym,REG=S.rows.filter(r=>!r.
    ${w.length+pts.length+nr.length?'':'<div class="di note" style="margin:0">근무자 없음</div>'}</div>`};
  const sl=o.out.sales[i],tc=o.out.tot[i],cu=o.out.cum[i],dt=dstr(ym,x.d),canEd=!isSup()&&!isHQ()&&!x.cl&&!mcDone((D.mclose||[]).find(c=>c['지점']===V.br&&c['연월']===ym));
  const ed=V.sedit===dt?`<div class="dlist" style="margin-top:10px"><div class="dh"><b>${+ym.slice(5)}/${x.d} 근무 수정</b><span class="note" style="margin:0">바꿀 사람만 고르고 저장하세요</span></div>
-  ${['hall','kit'].map(dk=>`<div class="di note" style="margin:0;font-weight:700">${dk==='hall'?'홀':'주방'}</div>`+REG.filter(r=>r.dept===dk).map(r=>{const c=r.codes[i],cur=c==='결근'?'결근':duty(c)>0?'1':'0';return`<div class="di"><span>${esc(r.name)}${c==='요청휴무'?' <small class="note">(요청휴무)</small>':''}</span><span class="mseg" style="margin:0">${[['1','근무'],['0','휴무']].concat(dt<=D.today?[['결근','결근']]:[]).map(([v,l])=>`<button type="button" class="${v===cur?'on':''}" data-sedv="${v}" data-sedn="${esc(r.name)}" data-sedc="${cur}">${l}</button>`).join('')}</span></div>`}).join('')
+  ${['hall','kit'].map(dk=>`<div class="di note" style="margin:0;font-weight:700">${dk==='hall'?'홀':'주방'}</div>`+REG.filter(r=>r.dept===dk).map(r=>{const c=r.codes[i],cur=SCH_OPT.some(o=>o[0]===String(c))?String(c):duty(c)>0?'1':'0';return`<div class="di" style="flex-wrap:wrap"><span>${esc(r.name)}${c==='요청휴무'?' <small class="note">(요청휴무)</small>':''}</span><span class="mseg" style="margin:4px 0 0;flex-wrap:wrap;flex-basis:100%">${SCH_OPT.filter(o=>o[0]!=='결근'||dt<=D.today).map(([v,l])=>`<button type="button" class="${v===cur?'on':''}" data-sedv="${v}" data-sedn="${esc(r.name)}" data-sedc="${cur}">${l}</button>`).join('')}</span></div>`}).join('')
    +S.rows.filter(r=>r.pt&&r.dept===dk).map(r=>{const c=r.codes[i],ov=(r.ovr||{})[i],cur=ov==='결근'||(D.schChg||[]).some(o=>o['지점']===V.br&&o['이름']===r.name&&o['날짜']===dt&&/결근/.test(o['변경']))?'결근':isPT(c)?'1':'0',tm=isPT(c)?c:(r.def||r.codes.find(x=>isPT(x))||'');
     return`<div class="di" style="flex-wrap:wrap"><span>${esc(r.name)} <small class="note">PT</small></span><span class="mseg" style="margin:0">${[['1','근무'],['0','휴무']].concat(dt<=D.today?[['결근','결근']]:[]).map(([v,l])=>`<button type="button" class="${v===cur?'on':''}" data-sedv="${v}" data-sedn="${esc(r.name)}" data-sedc="${cur}" data-sedpt="1">${l}</button>`).join('')}</span><input data-sedtm="${esc(r.name)}" data-sedtc="${esc(tm)}" value="${esc(tm)}" placeholder="10:00-15:00" style="flex-basis:100%;margin-top:4px;min-height:32px;font-size:13px"></div>`}).join('')).join('')}
   <div class="row" style="gap:6px;margin-top:8px"><button type="button" class="g" id="sedCancel" style="flex:1">취소</button><button type="button" id="sedSave" data-date="${dt}" style="flex:2">저장</button></div>
-  <p class="note" style="margin:6px 0 0">저장하면 스케줄 표와 인건비에 바로 반영되고, 바꾼 내용은 ‘근무변경’ 기록에 남습니다.</p></div>`:'';
+  <p class="note" style="margin:6px 0 0">저장하면 스케줄 표와 인건비에 바로 반영되고, 바꾼 내용은 ‘근무변경’ 기록에 남습니다. 오전·오후는 H(반차), 연차·반연차·훈련·경조사는 월말 근태에 그대로 들어갑니다.</p></div>${dt>=ymdAdd(D.today,0,-1)?rqAdjBox(V.br,dt):''}`:'';
  return`<div class="dcard"><div class="dtop2"><div class="dbx"><span class="k">${+ym.slice(5)}월 ${x.d}일</span><b class="v">${x.cl?'휴점':x.h?'공휴일':DOW[x.dw]+'요일'}</b><span class="s">${o.act&&o.act[i]!=null?'실매출':'예상 매출'} <b>${man(sl)}</b></span></div>
   <div class="dbx"><span class="k">인건비율</span><b class="v ${sl&&tc/sl>C.rate/100?'up':'okv'}">${sl?pct(tc/sl):'—'}</b><span class="s">누적 <b>${cu.s?pct(cu.l/cu.s):'—'}</b>${RO?'':` · ${man(tc)}`}</span></div></div>
   ${x.cl?`<p style="margin:8px 0 0">휴점일 — ${esc(x.cn)}</p>`:`<div class="g2 dk2" style="grid-template-columns:1fr 1fr;gap:10px;margin-top:8px">${part('hall')}${part('kit')}</div>${ed}${canEd&&V.sedit!==dt?'<button type="button" class="g" id="sedOpen" data-date="'+dt+'" style="width:100%;margin-top:10px">수정</button>':''}`}</div>`}
@@ -2442,6 +2466,7 @@ document.addEventListener('click',async e=>{if(await ctrClick(e))return;const md
  if(b.dataset.paycancel){V.payEdit=null;render();return}
  if(b.dataset.paysave){const id=b.dataset.paysave,pl=payCollect('e:'+id);if(!pl.length){toast('입금 정보를 넣어 주세요');return}b.disabled=true;try{await ADM('payInfo',id,pl);delete V.pf['e:'+id];V.payEdit=null;await loadAll();toast('입금 정보를 저장했어요');render()}catch(er){toast(String(er&&er.message||er).replace(/^Error:\s*/,''));b.disabled=false}return}
  if(b.dataset.payview){const id=b.dataset.payview;if(V.payV&&V.payV.id===id){V.payV=null;render();return}b.disabled=true;try{const v=await ADM('payView',id);V.payV={id,list:v.list};render()}catch(er){toast(String(er&&er.message||er).replace(/^Error:\s*/,''));b.disabled=false}return}
+ if(b.dataset.payack){if(!confirm('환수·차액 처리를 마쳤나요? ‘차액 처리됨’으로 표시합니다.'))return;b.disabled=true;try{await ADM('payAck',b.dataset.payack);await loadAll();toast('차액 처리됨으로 표시했습니다');render()}catch(er){toast(String(er&&er.message||er).replace(/^Error:\s*/,''));b.disabled=false}return}
  if(b.dataset.paydone){const[id,on]=b.dataset.paydone.split('|');if(!confirm(on==='1'?'입금 완료로 표시할까요?':'입금 완료를 취소할까요?'))return;b.disabled=true;try{await ADM('payDone',id,on==='1');V.payV=null;await loadAll();toast(on==='1'?'입금 완료로 표시했어요':'입금중으로 되돌렸어요');render()}catch(er){toast(String(er&&er.message||er).replace(/^Error:\s*/,''));b.disabled=false}return}
  if(b.id==='ibAll'){V.ibAll=true;render();return}
  if(b.dataset.wk){const[k,dk]=b.dataset.wk.split('|');V.wkO=V.wkO||{};V.wkO[k]=V.wkO[k]===dk?null:dk;const y=window.scrollY;render();window.scrollTo(0,y);return}
@@ -2453,7 +2478,7 @@ document.addEventListener('click',async e=>{if(await ctrClick(e))return;const md
  if(b.dataset.sedv){b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));return}
  if(b.id==='sedSave'){const L=[];let bad='';document.querySelectorAll('[data-sedv].on').forEach(x=>{const nm=x.dataset.sedn;if(x.dataset.sedpt){const ti=document.querySelector(`[data-sedtm="${CSS.escape(nm)}"]`),tv=ti?ti.value.trim().replace(/\s/g,'').replace('~','-'):'',tc=ti?ti.dataset.sedtc:'';
    if(x.dataset.sedv==='1'){if(!/^\d{1,2}:\d{2}-\d{1,2}:\d{2}$/.test(tv)){bad=nm;return}if(x.dataset.sedc!=='1'||tv!==tc)L.push({name:nm,pt:true,val:tv,prev:tc})}else if(x.dataset.sedv!==x.dataset.sedc)L.push({name:nm,pt:true,val:x.dataset.sedv==='결근'?'결근':'휴무',prev:tc});return}
-   if(x.dataset.sedv!==x.dataset.sedc)L.push({name:nm,val:x.dataset.sedv==='결근'?'결근':+x.dataset.sedv})});if(bad){toast(`${bad} 근무시간을 10:00-15:00 처럼 넣어 주세요`);return}if(!L.length){toast('바뀐 내용이 없습니다');return}
+   if(x.dataset.sedv!==x.dataset.sedc)L.push({name:nm,val:/^[01]$/.test(x.dataset.sedv)?+x.dataset.sedv:x.dataset.sedv})});if(bad){toast(`${bad} 근무시간을 10:00-15:00 처럼 넣어 주세요`);return}if(!L.length){toast('바뀐 내용이 없습니다');return}
   const y=window.scrollY;b.disabled=true;try{await ADM('schedDay',V.br,b.dataset.date,L);await loadAll();V.sedit=null;toast(`${L.length}명 수정했습니다`);render();window.scrollTo(0,y)}catch(x){toast('실패: '+String(x&&x.message||x).replace(/^Error:\s*/,''));b.disabled=false}return}
  if(b.id==='clPrev'||b.id==='clRun'||b.id==='clTidy'){const y=window.scrollY,er=x=>toast('실패: '+String(x&&x.message||x).replace(/^Error:\s*/,''));
   if(b.id==='clTidy'){b.disabled=true;try{const n=await ADM('tidySheet');toast(`시트를 정리했습니다 (탭 ${n}개)`)}catch(x){er(x)}b.disabled=false;return}
@@ -2494,6 +2519,16 @@ document.addEventListener('click',async e=>{if(await ctrClick(e))return;const md
  if(b.id==='acSave'){const[role,scope]=(V.acs||'admin|').split('|'),o={id:V.acEd||'',role,scope,name:$('ac_name').value,grade:$('ac_grade').value,phone:$('ac_phone').value,pw:$('ac_pw').value};b.disabled=true;try{await ADM('saveAcct',o);await loadAll();toast(`${o.name} ${V.acEd?'수정':'추가'}했습니다`);V.acEd='';V.acAdd=false;acRender()}catch(er){toast(String(er&&er.message||er).replace(/^Error:\s*/,''));b.disabled=false}return}
  if(b.dataset.supbr!==undefined&&!b.closest('[data-attdl]')&&!e.target.closest('[data-attdl]')){V.supBr=b.dataset.supbr;V.attOpen=null;render();window.scrollTo(0,0);return}
  if(b.id==='supOk'||b.id==='supReq'){const req=b.id==='supReq',memo=req?$('supMemo').value:'';if(req&&!memo.trim()){toast('수정할 내용을 적어 주세요');return}if(!confirm(req?'수정 요청을 보낼까요? 확정이 풀리고 지점에 요청이 전달됩니다.':'이상 없음으로 확인 완료 처리할까요?'))return;b.disabled=true;try{await ADM('reviewMonth',V.supBr||V.br,V.ym,req?'수정요청':'확인',memo);await loadAll();toast(req?'수정 요청을 보냈습니다':'확인 완료');render()}catch(er){toast(String(er&&er.message||er).replace(/^Error:\s*/,''));b.disabled=false}return}
+ if(b.dataset.rqa){const[id,m]=b.dataset.rqa.split('|');V.rqa=id?{id,mode:m}:null;const y=window.scrollY;render();window.scrollTo(0,y);if(id)setTimeout(()=>{const e=$('rqaMemo');if(e)e.scrollIntoView({block:'center'})},50);return}
+ if(b.dataset.rqago){const[id,m]=b.dataset.rqago.split('|'),memo=(($('rqaMemo')||{}).value||'').trim();if(!memo){toast('사유를 적어 주세요 (예: 매출 저조)');return}const f={mode:m,memo};
+  if(m==='edit'){const cb=document.querySelectorAll('[data-rqanm]');if(cb.length){const k=[...cb].filter(x=>x.checked).map(x=>x.dataset.rqanm);if(!k.length){toast('모두 빼려면 ‘취소’를 눌러 주세요');return}f.names=k.join(',')}else f.cnt=+$('rqaN').value;if($('rqaH'))f.hrs=+$('rqaH').value;f.amt=+$('rqaA').value}
+  else if(!confirm('이 요청을 취소할까요? 인건비에서 빠집니다.'))return;
+  b.disabled=true;try{const r=await ADM('reqAdjust',id,f);V.rqa=null;await loadAll();toast(r&&r.paid?'반영했습니다 · 이미 입금된 건이라 경영지원에 ‘차액 확인’으로 넘어갔어요':'반영했습니다 · 인건비에 바로 반영돼요');const y=window.scrollY;render();window.scrollTo(0,y)}catch(er){toast(String(er&&er.message||er).replace(/^Error:\s*/,''));b.disabled=false}return}
+ if(b.dataset.afadj){const[k,nm,v]=b.dataset.afadj.split('|'),br=V.br==='*'?brsOfBrand()[0]:V.br,t=D.today,S=liveSched(br,t.slice(0,7)),r=S&&S.rows.find(q=>q.name===nm&&!q.nr),cur=r?String(r.codes[+t.slice(8)-1]||''):'';let L;
+  if(k==='half'){if(!confirm(v==='1'?`${nm} 님 오늘을 근무로 되돌릴까요?`:`${nm} 님 오늘을 ${v==='HY'?'HY(반연차)':'H(반차)'}로 바꿀까요?`))return;L=[{name:nm,val:v==='1'?1:v}]}
+  else if(k==='ptoff'){if(!confirm(`${nm} 님(PT) 오늘을 휴무로 바꿀까요? 파트 인건비에서 빠집니다.`))return;L=[{name:nm,pt:true,val:'휴무',prev:cur}]}
+  else{const ti=document.querySelector(`[data-afpt="${CSS.escape(nm)}"]`),tv=ti?ti.value.trim().replace(/\s/g,'').replace('~','-'):'';if(!/^\d{1,2}:\d{2}-\d{1,2}:\d{2}$/.test(tv)){toast('근무시간을 17:00-20:00 처럼 넣어 주세요');return}if(tv===cur){toast('바뀐 내용이 없습니다');return}L=[{name:nm,pt:true,val:tv,prev:cur}]}
+  b.disabled=true;try{await ADM('schedDay',br,t,L);V.afx='';await loadAll();toast(`${nm} · 반영했습니다`);const y=window.scrollY;render();window.scrollTo(0,y)}catch(er){toast(String(er&&er.message||er).replace(/^Error:\s*/,''));b.disabled=false}return}
  if(b.dataset.afx){V.afx=V.afx===b.dataset.afx?'':b.dataset.afx;const y=window.scrollY;mReport();window.scrollTo(0,y);return}
  if(b.dataset.afgo){const[mode,nm,oth]=b.dataset.afgo.split('|'),br=V.br==='*'?brsOfBrand()[0]:V.br,T=attToday(br),x=T.L.find(q=>q.nm===nm)||{};
   const msg={extra:`${nm} 님 오늘 근무를 스케줄에 추가할까요?`,swap:`${nm} 님이 ${oth} 님 대신 근무한 것으로 바꿀까요? ${oth} 님은 오늘 휴무가 됩니다.`,absent:`${nm} 님을 오늘 결근으로 기록할까요?`,off:`${nm} 님 오늘을 휴무로 바꿀까요?`}[mode];if(!confirm(msg))return;
@@ -2623,6 +2658,7 @@ document.addEventListener('click',async e=>{if(await ctrClick(e))return;const md
  else if(id==='copyS'){const box=$('copyBox');box.value=V.tsv||'';try{await navigator.clipboard.writeText(box.value);toast('복사했습니다')}catch(er){box.style.display='block';box.select()}}
 });
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.classList&&d.classList.contains('gcard')&&d.open)geoMapInit();if(d&&d.dataset&&d.dataset.attopen){if(d.open)V.attGridOpen=d.dataset.attopen;else if(V.attGridOpen===d.dataset.attopen)V.attGridOpen=null}},true);
+['input','change'].forEach(ev=>document.addEventListener(ev,e=>{const t=e.target;if(t&&(t.id==='rqaN'||t.id==='rqaH'||(t.dataset&&t.dataset.rqanm!==undefined)))rqaCalc()}));
 document.addEventListener('input',e=>{const el=e.target;
  if(el.id==='geo_lat'||el.id==='geo_lng'||el.id==='geo_r'){if(el.id==='geo_lat'&&/,/.test(el.value)){const[a,c]=el.value.split(',').map(x=>parseFloat(x));if(isFinite(a)&&isFinite(c)){el.value=a.toFixed(6);$('geo_lng').value=c.toFixed(6)}}geoSync();return}
  if(el.id==='pw1'||el.id==='pw2'){pwCheck();return}
