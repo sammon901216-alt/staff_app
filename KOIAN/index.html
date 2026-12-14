@@ -327,7 +327,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}tr.sel td{backg
 </div></header>
 <main class="wrap" id="main"><p id="bootMsg">데이터를 불러오는 중입니다…</p></main>
 <script>
-window.__VER='12/14-b';
+window.__VER='12/14-c';
 window.__showErr=function(t){var m=document.getElementById('main');if(m)m.innerHTML='<div style="border:2px solid #c2381a;border-radius:8px;padding:14px 16px;margin-top:10px"><b>화면을 여는 중 오류가 났습니다</b><p style="margin:6px 0">'+String(t).replace(/[<>&]/g,'')+'</p><p class="note">이 내용을 캡처해서 보내주세요. Apps Script 편집기 왼쪽 ‘실행’ 메뉴에서 getAll 실행 기록의 오류도 함께 보면 원인을 바로 찾을 수 있습니다.</p></div>'};
 window.addEventListener('error',function(e){var src='';try{var L=('<!DOCTYPE html>\n'+document.documentElement.outerHTML).split('\n');for(var k=Math.max(0,e.lineno-3);k<Math.min(L.length,e.lineno+1);k++)src+=(k+1)+': '+L[k].slice(0,300)+'\n'}catch(x){}window.__showErr('스크립트 오류: '+e.message+' (줄 '+e.lineno+', 화면 버전 '+(window.__VER||'?')+')');var m=document.getElementById('main');if(m&&src){var pre=document.createElement('pre');pre.style.cssText='white-space:pre-wrap;font-size:12px;background:#f1f3f8;padding:10px;border-radius:6px;margin-top:8px';pre.textContent=src;m.firstChild.appendChild(pre)}});
 window.addEventListener('unhandledrejection',function(e){window.__showErr('처리되지 않은 오류: '+(e.reason&&e.reason.message||e.reason))});
@@ -722,22 +722,32 @@ function renderLogin(){$('ctl').hidden=$('tabs').hidden=true;$('lockBtn').hidden
  let last='M';try{last=LSN.getItem('toMode')||'M'}catch(e){}const m=V.lgMode||last,E=m==='E';
  $('main').innerHTML=`<div class="lgw ${E?'lgE':'lgM'}"><div class="lghd"><img id="lgLogo" alt="ARTISAN GROUP"><p>OPS</p></div>
   <div class="lgsel">${[['M','관리','MANAGEMENT'],['E','근태','ATTENDANCE']].map(([k,t,d])=>`<button type="button" data-lgm="${k}" class="${m===k?'on':''}"><i>${LG_IC[k]}</i><b>${t}</b><small>${d}</small></button>`).join('')}</div>
-  <form id="lgForm" class="lgf">${E?'':`<input id="lgPhone" type="text" maxlength="20" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="아이디 또는 휴대폰 번호" aria-label="아이디 또는 휴대폰 번호" value="${esc((()=>{try{return LSN.getItem('toPhone')||''}catch(e){return''}})())}" style="margin-bottom:8px">`}<input id="lgPin" type="password" ${E?'inputmode="numeric" maxlength="8" autocomplete="off" placeholder="PIN 번호"':'maxlength="64" autocomplete="current-password" placeholder="암호"'} aria-label="${E?'PIN':'암호'}">
-   <button type="submit" id="lgGo">${E?'출퇴근하러 가기':'로그인'}</button><p class="note" id="lgErr" style="color:var(--bad);min-height:1em;margin:8px 0 0;text-align:center"></p><div id="lgChoose"></div></form>
-  <p class="lgft">${E?'PIN은 지점관리자에게 받으세요':'아이디(또는 휴대폰 번호)와 암호로 로그인 · 30일간 유지<br>지점 공용 암호는 아이디 칸을 비우고 암호만'}</p></div>`;
+  <form id="lgForm" class="lgf">${E?'':`<input id="lgPhone" type="text" maxlength="20" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="아이디 또는 휴대폰 번호" aria-label="아이디 또는 휴대폰 번호" value="${esc((()=>{try{return LSN.getItem('toPhone')||''}catch(e){return''}})())}" style="margin-bottom:8px">`}<input id="lgPin" type="${E&&V.lgFirst?'text':'password'}" ${E&&V.lgFirst?'maxlength="20" autocomplete="off" placeholder="내 이름 (예: 홍길동)"':E?'inputmode="numeric" maxlength="8" autocomplete="off" placeholder="PIN 번호"':'maxlength="64" autocomplete="current-password" placeholder="암호"'} aria-label="${E?'PIN':'암호'}">
+   <button type="submit" id="lgGo">${E&&V.lgFirst?'다음':E?'출퇴근하러 가기':'로그인'}</button>${E?`<button type="button" class="g" id="lgFirst" style="width:100%;margin-top:8px">${V.lgFirst?'PIN으로 들어가기':'처음이에요 · 이름으로 PIN 만들기'}</button>`:''}<p class="note" id="lgErr" style="color:var(--bad);min-height:1em;margin:8px 0 0;text-align:center"></p><div id="lgChoose"></div></form>
+  <p class="lgft">${E?(V.lgFirst?'인력관리에 등록된 이름을 적으면, 아직 PIN이 없는 경우 내 PIN을 직접 정할 수 있어요':'PIN이 없으면 ‘처음이에요’를 눌러 이름으로 직접 만들어요'):'아이디(또는 휴대폰 번호)와 암호로 로그인 · 30일간 유지<br>지점 공용 암호는 아이디 칸을 비우고 암호만'}</p></div>`;
  const lg=$('lgLogo');if(lg)lg.src='data:image/png;base64,'+LG_LOGO.replace(/_/g,'/');
  setTimeout(()=>{const ph=$('lgPhone'),p=$('lgPin');if(ph&&!ph.value)ph.focus();else if(p)p.focus()},30)}
 function lgMode(){}
 
 function devId(){try{let d=LSN.getItem('toDev');if(!d){d=Math.random().toString(36).slice(2)+Date.now().toString(36);LSN.setItem('toDev',d)}return d}catch(e){return''}}
-async function doLogin(pick){const E=(V.lgMode||(()=>{try{return LSN.getItem('toMode')}catch(e){return''}})()||'M')==='E',pin=$('lgPin').value,btn=$('lgGo');if(!pin){$('lgErr').textContent=E?'PIN을 넣어 주세요':'암호를 넣어 주세요';return}btn.disabled=true;$('lgErr').textContent='';
+async function doLogin(pick){const E=(V.lgMode||(()=>{try{return LSN.getItem('toMode')}catch(e){return''}})()||'M')==='E',pin=$('lgPin').value,btn=$('lgGo');if(!pin){$('lgErr').textContent=E&&V.lgFirst?'이름을 넣어 주세요':E?'PIN을 넣어 주세요':'암호를 넣어 주세요';return}btn.disabled=true;$('lgErr').textContent='';
  const phone=E?'':(($('lgPhone')||{}).value||'').trim();
  try{const r=await RUN('login',pin,pick||(E?'E':'M'),devId(),E?(()=>{try{return LSN.getItem('toBr')||''}catch(e){return''}})():'',phone);
+  if(r.claim){btn.disabled=false;V.claim={name:pin,list:r.claim};$('lgChoose').innerHTML=claimHtml();setTimeout(()=>{const x=$('clP1');if(x)x.focus()},30);return}
   if(r.choose){btn.disabled=false;$('lgChoose').innerHTML=`<p class="note" style="margin:8px 0 4px">${E?'같은 PIN을 쓰는 직원이 다른 지점에도 있어요. 내 지점을 골라 주세요 (다음부터는 이 폰에서 바로 들어가요)':'같은 암호를 쓰는 계정이 여러 개입니다. 들어갈 곳을 고르세요 (각각 다른 암호로 바꿔 두면 이 화면이 안 나옵니다)'}</p>${r.choose.map(c=>`<button type="button" class="g" data-lgpick="${esc(c.key)}" style="width:100%;margin-top:6px">${esc(c.label)}</button>`).join('')}`;return}
   setTok(r.token);try{LSN.setItem('toMode',E?'E':'M');if(E&&r.br)LSN.setItem('toBr',r.br);if(!E)LSN.setItem('toPhone',phone)}catch(e){}
   V.view='now';V.br=r.role==='store'?r.br:'*';V.brand=r.role==='store'?undefined:r.role==='brand'?r.brand:'';V.draft=null;V.q=null;V.sd=null;V.rf={st:'전체',br:''};
   V.ym=V.ym||localYm();if(r.mustPw||(r.data&&r.data.needPhone)){applyData(r.data);render();return}if(r.role==='staff'){V.sv='punch';applyData(r.data);render();return}const ps=loadSales(false);applyData(r.data);if(D.needLogin){renderLogin();return}render();await ps;render()}
  catch(e){btn.disabled=false;$('lgErr').textContent=String(e&&e.message||e).replace(/^Error:\s{0,9}/,'')}}
+function claimHtml(){const C=V.claim;if(!C)return'';const L=C.list;
+ return`<div class="mqv" style="margin-top:10px;text-align:left"><b>${esc(L[0].name)} 님, 처음 오셨네요</b><p class="note" style="margin:4px 0 8px">앞으로 출퇴근할 때 쓸 <b>PIN 6자리</b>를 정해 주세요. 남이 알기 쉬운 번호(생일·전화번호 끝자리)는 피해 주세요.</p>
+ ${L.length>1?`<select id="clBr" style="width:100%;margin-bottom:6px">${L.map(c=>`<option value="${esc(c.br)}">${esc(c.br)}</option>`).join('')}</select>`:''}
+ <input id="clP1" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="PIN 6자리" style="width:100%;margin-bottom:6px"><input id="clP2" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="한 번 더" style="width:100%">
+ <button type="button" id="clGo" style="width:100%;margin-top:8px">PIN 정하고 들어가기</button></div>`}
+async function doClaim(b){const C=V.claim;if(!C)return;const p1=($('clP1').value||'').trim(),p2=($('clP2').value||'').trim(),br=$('clBr')?$('clBr').value:C.list[0].br,nm=(C.list.find(c=>c.br===br)||C.list[0]).name;
+ if(!/^\d{6}$/.test(p1)){$('lgErr').textContent='PIN은 숫자 6자리로 정해 주세요';return}if(p1!==p2){$('lgErr').textContent='두 번 넣은 PIN이 달라요';return}
+ b.disabled=true;$('lgErr').textContent='';try{const r=await RUN('claimPin',br,nm,p1,devId());setTok(r.token);try{LSN.setItem('toMode','E');LSN.setItem('toBr',r.br)}catch(e){}V.claim=null;V.lgFirst=false;V.sv='punch';applyData(r.data);render();toast('PIN을 정했어요. 다음부터 이 번호로 들어와요')}
+ catch(e){b.disabled=false;$('lgErr').textContent=String(e&&e.message||e).replace(/^Error:\s{0,9}/,'')}}
 async function doLogout(){fedOut();try{await RUN('logout',TOKEN)}catch(e){}setTok(null);V.draft=null;V.q=null;V.view='now';SAL={};['sv','stCat','stOpen','stQ','attCat','attOpen','attGridOpen','attQ','attEd','mf','mf2','mq','mqOpen','msc','lastDec','mAll','payYm'].forEach(k=>delete V[k]);await loadAll();renderLogin();lgMode()}
 
 /* ---- 폰 홈 ---- */
@@ -2606,6 +2616,8 @@ document.addEventListener('click',async e=>{if(await ctrClick(e))return;const md
  if(b.id==='pwCancel'){doLogout();return}
  if(b.dataset.lgm){V.lgMode=b.dataset.lgm;try{LSN.setItem('toMode',V.lgMode)}catch(er){}renderLogin();return}
  if(b.dataset.lgpick){doLogin(b.dataset.lgpick);return}
+ if(b.id==='lgFirst'){V.lgFirst=!V.lgFirst;V.claim=null;renderLogin();return}
+ if(b.id==='clGo'){doClaim(b);return}
  if(b.dataset.gpick){const[a,c]=b.dataset.gpick.split(',').map(Number);$('geo_lat').value=a.toFixed(6);$('geo_lng').value=c.toFixed(6);$('geoRes').innerHTML='';if(GM)GM.put({lat:a,lng:c},true);toast('위치를 골랐습니다. 핀을 매장 입구로 맞춘 뒤 저장하세요');return}
  if(b.dataset.sv){V.sv=b.dataset.sv;render();window.scrollTo(0,0);return}
  if(b.dataset.subrep){const[br,nm,on]=b.dataset.subrep.split('|');if(!confirm(on?`${nm} 님에게 인원보고(부관리자) 권한을 줄까요?`:`${nm} 님의 인원보고 권한을 뺄까요?`))return;b.disabled=true;try{await ADM('setSubRep',br,nm,!!on);await loadAll();toast(on?`${nm} · 인원보고 권한을 줬어요`:`${nm} · 권한을 뺐어요`);mStaff()}catch(er){toast(String(er&&er.message||er).replace(/^Error:\s*/,''));b.disabled=false}return}
@@ -2879,7 +2891,7 @@ document.addEventListener('change',e=>{const el=e.target;
  else if(el.dataset.opg){const o=UP.ops[+el.dataset.opg];UP.edits[o.key]={...(UP.edits[o.key]||{}),grade:el.value};o.grade=el.value}
  else if(el.id==='rfSt'){V.rf.st=el.value;updReq()}else if(el.id==='rfBr'){V.rf.br=el.value;updReq()}
 });
-document.addEventListener('submit',e=>{if(e.target.id==='lgForm'){e.preventDefault();doLogin()}else if(e.target.id==='pwForm'){e.preventDefault();doPw()}else if(e.target.id==='phForm'){e.preventDefault();doPhone()}else if(e.target.id==='myPwForm'){e.preventDefault();doMyPw()}});
+document.addEventListener('submit',e=>{if(e.target.id==='lgForm'){e.preventDefault();if(V.claim&&$('clGo')){doClaim($('clGo'));return}doLogin()}else if(e.target.id==='pwForm'){e.preventDefault();doPw()}else if(e.target.id==='phForm'){e.preventDefault();doPhone()}else if(e.target.id==='myPwForm'){e.preventDefault();doMyPw()}});
 document.addEventListener('toggle',e=>{const el=e.target;if(el.dataset&&el.dataset.sec){V.open=V.open||{};V.open[el.dataset.sec]=el.open}},true);
 document.getElementById('pinForm').addEventListener('submit',async e=>{e.preventDefault();const p=$('pinIn').value;try{const t=await RUN('login',p);setTok(t);$('pinBox').hidden=true;const cb=PINCB;PINCB=null;if(cb)cb();toast('관리자 모드')}catch(er){$('pinErr').textContent=String(er&&er.message||er).replace(/^Error:\s{0,9}/,'');$('pinIn').select()}});
 boot();
