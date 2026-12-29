@@ -113,6 +113,7 @@ html.m body.wiz #ctl{display:none}html.m body.wiz .top{padding-bottom:6px}
 .mpbar{display:flex;gap:4px;margin:6px 0 0}.mpbar button{flex:1;height:6px;min-height:6px;padding:0;border:0;border-radius:3px;background:var(--line)}.mpbar button.done{background:#9aa6c8}.mpbar button.on{background:var(--ai)}
 .mpnav{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:14px}.mpnav button{min-height:44px}
 .stp{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line)}.stp:first-of-type{border-top:0}.stp span{flex:1;font-size:14px}.stp button{width:38px;min-height:34px;padding:0;font-size:18px;background:#fff;color:var(--ink);border:1px solid var(--line)}.stp b{min-width:24px;text-align:center;font-size:17px}
+.srcard .srres{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.srord{list-style:none;margin:6px 0 0;padding:0}.srord li{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-top:1px solid var(--line,#e6e8ef)}.srord li:first-child{border-top:0}.srord li i{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#1d4f91;color:#fff;font-style:normal;font-size:11px;margin-right:6px}.srord button{min-width:34px;min-height:30px;margin-left:4px;padding:0}.srord button:disabled{opacity:.3}
 .mpchk{display:flex;align-items:center;gap:6px;font-size:14px;margin:0 0 8px}.mpchk input{width:18px;min-height:18px}
 .mcal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}.mcal i{font-style:normal;text-align:center;font-size:11px;color:var(--mut)}.mcal button{min-height:36px;padding:0;background:#fff;color:var(--ink);border:1px solid var(--line);font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center}.mcal button small{font-size:9px;line-height:1}.mcal button.pk{color:#d63a24}.mcal button.bad{background:#fde2dc;color:#b0301a;font-weight:700}.mcal button.cl{background:#ddd;color:#777}.mcal button.on{outline:2px solid var(--ai);outline-offset:-1px}
 .mbar{display:flex;align-items:center;gap:6px;margin:0 0 10px}.mbar .sp{flex:1}.mbar button{min-height:32px}
@@ -339,7 +340,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}tr.sel td{backg
 </div></header>
 <main class="wrap" id="main"><p id="bootMsg">데이터를 불러오는 중입니다…</p></main>
 <script>
-window.__VER='12/29-b';
+window.__VER='12/29-c';
 window.__showErr=function(t){var m=document.getElementById('main');if(m)m.innerHTML='<div style="border:2px solid #c2381a;border-radius:8px;padding:14px 16px;margin-top:10px"><b>화면을 여는 중 오류가 났습니다</b><p style="margin:6px 0">'+String(t).replace(/[<>&]/g,'')+'</p><p class="note">이 내용을 캡처해서 보내주세요. Apps Script 편집기 왼쪽 ‘실행’ 메뉴에서 getAll 실행 기록의 오류도 함께 보면 원인을 바로 찾을 수 있습니다.</p></div>'};
 window.addEventListener('error',function(e){var src='';try{var L=('<!DOCTYPE html>\n'+document.documentElement.outerHTML).split('\n');for(var k=Math.max(0,e.lineno-3);k<Math.min(L.length,e.lineno+1);k++)src+=(k+1)+': '+L[k].slice(0,300)+'\n'}catch(x){}window.__showErr('스크립트 오류: '+e.message+' (줄 '+e.lineno+', 화면 버전 '+(window.__VER||'?')+')');var m=document.getElementById('main');if(m&&src){var pre=document.createElement('pre');pre.style.cssText='white-space:pre-wrap;font-size:12px;background:#f1f3f8;padding:10px;border-radius:6px;margin-top:8px';pre.textContent=src;m.firstChild.appendChild(pre)}});
 window.addEventListener('unhandledrejection',function(e){window.__showErr('처리되지 않은 오류: '+(e.reason&&e.reason.message||e.reason))});
@@ -539,8 +540,17 @@ function mgrRoles(mem,d){const ml=lst(d==='hall'?C.mgrHall:C.mgrKit),dl=lst(d===
 const lvSt=l=>String(l['상태']||'승인');
 const leavesAll=(br,ym)=>(D.leaves||[]).filter(l=>l['지점']===br&&String(l['날짜']).slice(0,7)===ym);
 const leavesOf=(br,ym)=>leavesAll(br,ym).filter(l=>lvSt(l)==='승인');
+/* 지점별 스케줄 규칙 (점장/매니저 설정 · 지점설정 schRule) */
+const SR_DEF={we:0,run:6,pair:1,pw:'중',mgr:'we',ban:[],order:['min','mgr','pref','sales','we']},SR_MUL=[3,2,1.4,1,.7];
+const SR_LAB={min:'최소인원 지키기',mgr:'관리자·매니저 확보',pref:'개인 선호휴무',sales:'매출 기준 인원',we:'주말 휴무 보장'};
+let RULEO=null;
+function bsetOf(br,k){const o=(D.bset||[]).find(x=>x['지점']===br&&x['항목']===k);return o?o['값']:''}
+function schRuleOf(br){if(RULEO&&V.draft&&V.draft.br===br)return RULEO;let o={};try{o=JSON.parse(bsetOf(br,'schRule')||'{}')||{}}catch(e){}
+ const r={...SR_DEF,...o};r.ban=Array.isArray(r.ban)?r.ban.map(Number):[];const ord=(Array.isArray(r.order)?r.order:[]).filter(x=>SR_DEF.order.includes(x));SR_DEF.order.forEach(x=>{if(!ord.includes(x))ord.push(x)});r.order=ord;return r}
+const srLocked=br=>String(bsetOf(br,'schLock'))==='Y';
+function srW(r){const w=f=>SR_MUL[r.order.indexOf(f)]/SR_MUL[SR_DEF.order.indexOf(f)];return{min:w('min'),mgr:w('mgr'),sales:w('sales'),we:w('we'),pref:w('pref')*({'강':1.8,'중':1,'약':.4}[r.pw]||1)}}
 function schedule(br,cal,need,mins,seed,ptRows,ct){
- ptRows=ptRows||[];const R=rnd(seed),rows=[],ym=cal.y+'-'+pad(cal.m),lv=leavesOf(br,ym);
+ ptRows=ptRows||[];const R=rnd(seed),rows=[],ym=cal.y+'-'+pad(cal.m),lv=leavesOf(br,ym),SR=schRuleOf(br),SW=srW(SR),ban=i=>SR.ban.includes(cal.days[i].dw),isWe=i=>!cal.days[i].cl&&cal.days[i].dw>=5;const weShort=[];
  const wkOf=[];let w=0;cal.days.forEach((x,i)=>{wkOf[i]=w;if(x.dw===6&&i<cal.n-1)w++});const W=w+1;
  const wlen=Array(W).fill(0);cal.days.forEach((x,i)=>wlen[wkOf[i]]++);
  const stf=roster(br);
@@ -554,54 +564,55 @@ function schedule(br,cal,need,mins,seed,ptRows,ct){
   const on=cal.days.map(x=>x.cl?0:mem.length),rTot=mem.filter(m=>m.resp).length,rOn=cal.days.map(x=>x.cl?0:rTot);
   const mOn=cal.days.map(x=>x.cl?0:mg.length),dOn=cal.days.map(x=>x.cl?0:dp.length);
   const wkd=i=>cal.days[i].pk&&!cal.days[i].cl; // 주말·공휴일
+  const weCnt=m=>{let c=0;for(let i=0;i<cal.n;i++)if(isWe(i)&&m.codes[i]===0)c++;return c},weNeed=m=>SR.we>0&&weCnt(m)<SR.we;
   mem.forEach(m=>{const work=Math.min(cal.n-cal.cl,Math.round(cal.work*m.N/5));m.ent=Math.max(0,cal.n-work);m.wo=Array(W).fill(0);
-   cal.days.forEach((x,i)=>{if(x.cl)m.wo[wkOf[i]]++});m.wt=wlen.map(l=>l===7?7-m.N:0);m.left=Math.max(0,m.wt.reduce((a,b)=>a+b,0)-cal.cl);m.maxRun=Math.min(6,m.N+1);m.jit=cal.days.map(()=>R()*.5)});
+   cal.days.forEach((x,i)=>{if(x.cl)m.wo[wkOf[i]]++});m.wt=wlen.map(l=>l===7?7-m.N:0);m.left=Math.max(0,m.wt.reduce((a,b)=>a+b,0)-cal.cl);m.maxRun=Math.min(SR.run,m.N+1);m.jit=cal.days.map(()=>R()*.5)});
   const setOff=(m,i,v)=>{m.codes[i]=v;const dl=v===0?-1:1;on[i]+=dl;if(m.resp)rOn[i]+=dl;if(m.mgr)mOn[i]+=dl;if(m.dep)dOn[i]+=dl;m.wo[wkOf[i]]-=dl};
   // 휴무 요청 먼저 고정
   lv.forEach(l=>{const m=mem.find(x=>x.name===l['이름']);const i=(parseD(l['날짜'])||{}).d-1;if(m&&i>=0&&i<cal.n&&m.codes[i]===1){setOff(m,i,0);m.req.add(i);if(m.wo[wkOf[i]]<=m.wt[wkOf[i]])m.left--}});
   mem.forEach(m=>{m.left=Math.max(0,m.wt.reduce((a,k,j)=>a+Math.max(0,k-m.wo[j]),0))});
-  const mgrPen=(i)=>{if(!wkd(i))return(rTot>=2&&rOn[i]<1)?60:0;let p=0;if(mg.length&&mOn[i]<1){p+=300;if(dp.length&&dOn[i]<1)p+=300}return p};
+  const mgrPen=(i)=>{if(SR.mgr==='none'||cal.days[i].cl)return 0;const hd=SR.mgr==='all'||wkd(i);if(!hd)return(rTot>=2&&rOn[i]<1)?60*SW.mgr:0;let p=0;if(mg.length&&mOn[i]<1){p+=300;if(dp.length&&dOn[i]<1)p+=300}return p*SW.mgr};
   const runAt=(m,i)=>{let a=i,b=i;while(a>0&&m.codes[a-1]===1)a--;while(b<cal.n-1&&m.codes[b+1]===1)b++;return b-a+1};
   const isOff=(m,i)=>i>=0&&i<cal.n&&m.codes[i]!==1;
   const pick=(m,hardCap)=>{let best=-1e9,bi=-1;
-   for(let i=0;i<cal.n;i++){const x=cal.days[i];if(x.cl||m.codes[i]!==1)continue;const k=wkOf[i],after=on[i]-1+pf[i],mn=mins[i][d],nd=need[i][d];
+   for(let i=0;i<cal.n;i++){const x=cal.days[i];if(x.cl||m.codes[i]!==1||ban(i))continue;const k=wkOf[i],after=on[i]-1+pf[i],mn=mins[i][d],nd=need[i][d];
     if(hardCap&&m.wo[k]>=m.wt[k])continue;
-    let sc=0;if(after<mn)sc-=x.pk?150:100;else if(after+pp[i]<nd)sc-=10;sc+=Math.min(5,after+pp[i]-nd);
-    if(x.pk)sc-=15;
-    if(m.pref.size)sc+=m.pref.has(x.dw)?30:-8;if(!m.pref.has(x.dw))sc-=6*pfc[x.dw];
+    let sc=0;if(after<mn)sc-=(x.pk?150:100)*SW.min;else if(after+pp[i]<nd)sc-=10*SW.sales;sc+=Math.min(5,after+pp[i]-nd);
+    if(isWe(i)&&weNeed(m))sc+=45*SW.we-8*(mem.length-on[i]);else if(x.pk)sc-=15;
+    if(m.pref.size)sc+=(m.pref.has(x.dw)?30:-8)*SW.pref;if(!m.pref.has(x.dw))sc-=6*pfc[x.dw]*SW.pref;
     if(m.wo[k]<m.wt[k])sc+=12;else sc-=40;
     sc+=Math.min(runAt(m,i),12)*2;
-    const nb=(isOff(m,i-1)?1:0)+(isOff(m,i+1)?1:0);if(nb===1)sc+=6;else if(nb===2)sc-=4;
+    const nb=(isOff(m,i-1)?1:0)+(isOff(m,i+1)?1:0);if(nb===1)sc+=6*SR.pair;else if(nb===2)sc-=4;
     const p0=mgrPen(i);setOff(m,i,0);const p1=mgrPen(i);setOff(m,i,1);sc-=p1-p0;
     sc+=m.jit[i];if(sc>best){best=sc;bi=i}}
    if(bi<0)return false;setOff(m,bi,0);m.left--;return true};
   for(const hard of[true,false]){let prog=true;while(prog){prog=false;for(const m of mem)if(m.left>0&&pick(m,hard))prog=true}}
   const memCost=m=>{let c=0;for(let k=0;k<W;k++)c+=(wlen[k]===7?200:40)*Math.max(0,m.wo[k]-m.wt[k]-(m.extraOK?m.extraOK[k]:0))+(wlen[k]===7?200:0)*Math.max(0,m.wt[k]-m.wo[k]);
    let run=0,offRun=0;for(let i=0;i<=cal.n;i++){const v=i<cal.n?m.codes[i]:null;
-    if(v===1){run++;if(offRun){if(offRun===1&&i-1>0)c+=10;if(offRun>=3)c+=8*(offRun-2);offRun=0}}
+    if(v===1){run++;if(offRun){if(offRun===1&&i-1>0)c+=10*SR.pair;if(offRun>=3)c+=8*(offRun-2);offRun=0}}
     else{if(run>m.maxRun)c+=1000*(run-m.maxRun);else if(run>5)c+=25;run=0;if(v!==null)offRun++}
-    if(v===0&&cal.days[i].pk&&!m.req.has(i))c+=15;if(v===0&&!m.req.has(i)&&!m.pref.has(cal.days[i].dw))c+=(m.pref.size?18:0)+7*pfc[cal.days[i].dw]}
-   return c};
-  const cost=()=>{let c=0;for(let i=0;i<cal.n;i++){if(cal.days[i].cl)continue;const e=on[i]+pf[i];c+=(cal.days[i].pk?150:100)*Math.max(0,mins[i][d]-e)+10*Math.max(0,need[i][d]-e-pp[i])+mgrPen(i)}
+    if(v===0&&cal.days[i].pk&&!m.req.has(i)&&!(SR.we>0&&isWe(i)))c+=15;if(v===0&&!m.req.has(i)&&!m.pref.has(cal.days[i].dw))c+=((m.pref.size?18:0)+7*pfc[cal.days[i].dw])*SW.pref}
+   if(SR.we>0)c+=140*SW.we*Math.max(0,SR.we-weCnt(m));return c};
+  const cost=()=>{let c=0;for(let i=0;i<cal.n;i++){if(cal.days[i].cl)continue;const e=on[i]+pf[i];c+=(cal.days[i].pk?150:100)*SW.min*Math.max(0,mins[i][d]-e)+10*SW.sales*Math.max(0,need[i][d]-e-pp[i])+mgrPen(i)}
    return c+mem.reduce((s,m)=>s+memCost(m),0)};
   let cur=cost();
   for(let it=0;it<20;it++){let imp=false;
-   for(const m of mem)for(let a=0;a<cal.n;a++){if(m.codes[a]!==0||m.req.has(a))continue;for(let b2=0;b2<cal.n;b2++){if(m.codes[b2]!==1||cal.days[b2].cl)continue;
+   for(const m of mem)for(let a=0;a<cal.n;a++){if(m.codes[a]!==0||m.req.has(a))continue;for(let b2=0;b2<cal.n;b2++){if(m.codes[b2]!==1||cal.days[b2].cl||ban(b2))continue;
     setOff(m,a,1);setOff(m,b2,0);const c=cost();if(c<cur-1e-9){cur=c;imp=true;break}setOff(m,b2,1);setOff(m,a,0)}}
    if(!imp)break}
   // 두 사람 휴무 맞바꾸기 (관리자 공백 해소용)
   for(let it=0;it<3;it++){let imp=false;
-   for(const m1 of mem)for(const m2 of mem){if(m1===m2)continue;for(let a=0;a<cal.n;a++){if(m1.codes[a]!==0||m1.req.has(a)||m2.codes[a]!==1)continue;for(let b2=0;b2<cal.n;b2++){if(m2.codes[b2]!==0||m2.req.has(b2)||m1.codes[b2]!==1)continue;
+   for(const m1 of mem)for(const m2 of mem){if(m1===m2)continue;for(let a=0;a<cal.n;a++){if(m1.codes[a]!==0||m1.req.has(a)||m2.codes[a]!==1)continue;for(let b2=0;b2<cal.n;b2++){if(m2.codes[b2]!==0||m2.req.has(b2)||m1.codes[b2]!==1||ban(b2)||ban(a))continue;
     setOff(m1,a,1);setOff(m2,a,0);setOff(m2,b2,1);setOff(m1,b2,0);const c=cost();if(c<cur-1e-9){cur=c;imp=true;break}setOff(m1,b2,1);setOff(m2,b2,0);setOff(m2,a,1);setOff(m1,a,0)}}}
    if(!imp)break}
   // 잔여휴무: 인원 여유가 있는 날(최소인원 유지)에만 추가 소진, 못 넣으면 잔여로 표시
   mem.forEach(m=>{m.extraOK=Array(W).fill(0);m.rem=Math.max(0,m.ent-m.codes.filter(v=>v!==1).length)});
   for(let pass=0;pass<40;pass++){let did=false;
    for(const m of mem){if(m.rem<=0)continue;let best=-1e9,bi=-1;
-    for(let i=0;i<cal.n;i++){const x=cal.days[i];if(x.cl||m.codes[i]!==1)continue;const k=wkOf[i];
+    for(let i=0;i<cal.n;i++){const x=cal.days[i];if(x.cl||m.codes[i]!==1||ban(i))continue;const k=wkOf[i];
      if(on[i]-1+pf[i]<mins[i][d])continue;if(x.pk&&on[i]-1+pf[i]+pp[i]<need[i][d])continue;
      if(m.wo[k]>=m.wt[k]+1)continue;const p0=mgrPen(i);setOff(m,i,0);const p1=mgrPen(i);setOff(m,i,1);if(p1>p0)continue;
-     let sc=(on[i]-1+pf[i]-mins[i][d])*3-(x.pk?20:0)-(wlen[k]===7&&m.wo[k]>=m.wt[k]?10:0)+((m.codes[i-1]===0||m.codes[i+1]===0)?4:0)+(m.pref.size?(m.pref.has(x.dw)?12:-4):0)-(m.pref.has(x.dw)?0:4*pfc[x.dw])+m.jit[i];
+     let sc=(on[i]-1+pf[i]-mins[i][d])*3+(isWe(i)&&weNeed(m)?20:x.pk?-20:0)-(wlen[k]===7&&m.wo[k]>=m.wt[k]?10:0)+((m.codes[i-1]===0||m.codes[i+1]===0)?4:0)+(m.pref.size?(m.pref.has(x.dw)?12:-4):0)-(m.pref.has(x.dw)?0:4*pfc[x.dw])+m.jit[i];
      if(sc>best){best=sc;bi=i}}
     if(bi>=0){m.extraOK[wkOf[bi]]++;setOff(m,bi,0);m.rem--;did=true}}
    if(!did)break}
@@ -610,25 +621,26 @@ function schedule(br,cal,need,mins,seed,ptRows,ct){
   for(let pass=0;pass<4;pass++){let mv=false;
    for(const m of mem){if(!m.pref.size)continue;
     for(let a=0;a<cal.n;a++){if(m.codes[a]!==0||m.req.has(a)||m.pref.has(cal.days[a].dw))continue;
-     for(let b2=0;b2<cal.n;b2++){if(b2===a||wkOf[b2]!==wkOf[a]||cal.days[b2].cl||m.codes[b2]!==1||!m.pref.has(cal.days[b2].dw))continue;
+     for(let b2=0;b2<cal.n;b2++){if(b2===a||wkOf[b2]!==wkOf[a]||cal.days[b2].cl||m.codes[b2]!==1||!m.pref.has(cal.days[b2].dw)||ban(b2))continue;if(SR.we>0&&isWe(a)&&!isWe(b2)&&weCnt(m)<=SR.we)continue;
       const p0=mgrPen(a)+mgrPen(b2);
       if(on[b2]-1+pf[b2]>=mins[b2][d]){setOff(m,a,1);setOff(m,b2,0);if(mgrPen(a)+mgrPen(b2)<=p0&&okRun(m)){mv=true;break}setOff(m,b2,1);setOff(m,a,0)}
       let done=false;for(const o of mem){if(done)break;if(o===m||o.codes[b2]!==0||o.req.has(b2)||o.pref.has(cal.days[b2].dw))continue;
        const cs=[a].concat(cal.days.map((_,c)=>c).filter(c=>c!==a&&c!==b2&&wkOf[c]===wkOf[a]));
-       for(const c of cs){if(o.codes[c]!==1||cal.days[c].cl||(o.pref.size&&o.pref.has(cal.days[b2].dw)))continue;
+       for(const c of cs){if(o.codes[c]!==1||cal.days[c].cl||ban(c)||(o.pref.size&&o.pref.has(cal.days[b2].dw)))continue;if(SR.we>0&&isWe(b2)&&!isWe(c)&&weCnt(o)<=SR.we)continue;
         const q0=p0+(c===a?0:mgrPen(c));setOff(m,a,1);setOff(m,b2,0);setOff(o,b2,1);setOff(o,c,0);
         if(on[c]+pf[c]>=mins[c][d]&&mgrPen(a)+mgrPen(b2)+(c===a?0:mgrPen(c))<=q0&&okRun(m)&&okRun(o)&&!(cal.days[c].pk&&!cal.days[b2].pk)){done=true;break}
         setOff(o,c,1);setOff(o,b2,0);setOff(m,b2,1);setOff(m,a,0)}}
       if(done){mv=true;break}}}}
    if(!mv)break}
-  mem.mgGap=cal.days.map((_,i)=>wkd(i)&&mg.length&&mOn[i]<1?(dp.length&&dOn[i]>0?'dep':'none'):'');
+  if(SR.we>0)mem.forEach(m=>{m.we=weCnt(m);if(m.we<SR.we)weShort.push({name:m.name,have:m.we})});
+  mem.mgGap=cal.days.map((_,i)=>(SR.mgr==='all'?!cal.days[i].cl:SR.mgr==='none'?false:wkd(i))&&mg.length&&mOn[i]<1?(dp.length&&dOn[i]>0?'dep':'none'):'');
   rows.push(...mem,...pts);rows.mg=rows.mg||{};rows.mg[d]=mem.mgGap}
  const tally=(i,d)=>{let f=ct.pf[d][i];rows.forEach(r=>{if(r.dept===d&&!r.pt)f+=duty(r.codes[i])});return{f,p:ct.pp[d][i]}};
  const gap=cal.days.map((_,i)=>{const o={};for(const d of['hall','kit']){const t=tally(i,d),m=Math.max(0,mins[i][d]-t.f),n=Math.max(0,need[i][d]-t.f-t.p);o[d]={min:m,sales:Math.max(0,n-m)}}return o});
  const sum=k=>gap.reduce((s,g)=>s+g.hall[k]+g.kit[k],0);
  const mgSum={dep:0,none:0};for(const d of['hall','kit'])(rows.mg[d]||[]).forEach(v=>{if(v)mgSum[v]++});
  const remTot=rows.filter(r=>!r.pt).reduce((a,r)=>a+(r.rem||0),0);
- return{rows,remTot,mgGap:rows.mg,mgSum,gap,gapMin:sum('min'),gapSales:sum('sales'),gapDept:{hall:gap.reduce((s,g)=>s+g.hall.min+g.hall.sales,0),kit:gap.reduce((s,g)=>s+g.kit.min+g.kit.sales,0)}};
+ return{rows,remTot,weShort,rule:SR,mgGap:rows.mg,mgSum,gap,gapMin:sum('min'),gapSales:sum('sales'),gapDept:{hall:gap.reduce((s,g)=>s+g.hall.min+g.hall.sales,0),kit:gap.reduce((s,g)=>s+g.kit.min+g.kit.sales,0)}};
 }
 const SCH_OPT=[['1','근무'],['오전','오전'],['오후','오후'],['0','휴무'],['Y','연차'],['HY','반연차'],['결근','결근'],['훈','훈련'],['경','경조사']];
 const duty=v=>v===1||v==='1'?1:(v==='오전'||v==='오후'||v==='HY')?.5:isPT(v)&&ptSpan(...v.split('-'))>=ptFullH?1:0;
@@ -1759,22 +1771,53 @@ function mStaff(){const S=stData(),cat=V.stCat||'hall',pend=S.reqs.filter(x=>x['
   if(isAdm())h+=`<details class="mcx gcard" ${!g.lat&&isAdm()?'open':''}><summary><b>출퇴근 설정</b> <small>${g.lat?`매장 위치 설정됨 · 반경 ${g.r}m`:'<b class="up">매장 위치 미설정</b>'} · PIN ${pins}명 · 서명 ${sg}명</small></summary>
    ${isAdm()?`<div class="row" style="gap:6px;margin-top:8px"><input id="geo_q" placeholder="주소나 매장 이름 (예: 스타필드 고양)" style="flex:1;min-height:38px"><button type="button" class="s" id="geoFind">찾기</button></div><div id="geoRes"></div>
    <div id="geoMap" class="gmap"></div><p class="note" style="margin:4px 0 0">지도를 누르거나 핀을 끌어서 매장 입구에 맞추세요. 파란 원이 출근 가능 범위입니다.</p>
-   <div class="mform" style="margin-top:8px"><label>위도<input id="geo_lat" inputmode="decimal" value="${g.lat||''}"></label><label>경도<input id="geo_lng" inputmode="decimal" value="${g.lng||''}"></label><label>반경 (m)<input id="geo_r" type="number" step="50" value="${g.r}"></label><label>오픈 시각<input id="geo_open" type="time" value="${esc(g.open||String(C.fullTime||'10:00-').split('-')[0])}"></label></div>
+   <div class="mform" style="margin-top:8px"><label>위도<input id="geo_lat" inputmode="decimal" value="${g.lat||''}"></label><label>경도<input id="geo_lng" inputmode="decimal" value="${g.lng||''}"></label><label>반경 (m)<input id="geo_r" type="number" step="50" value="${g.r}"></label><label>오픈 시각<input id="geo_open" type="time" value="${esc(g.open||String(C.fullTime||'10:00-').split('-')[0])}"></label><label style="grid-column:1/-1">점장/매니저 반경 조정 상한 (m)<input id="geo_rmax" type="number" step="50" min="50" value="${g.rmax}"></label></div>${g.by?`<p class="note" style="margin:4px 0 0">최근 반경 변경 · ${esc(g.by)}</p>`:''}
    <div class="row" style="gap:6px;margin-top:6px"><button type="button" class="s g" id="geoHere">지금 있는 곳으로 채우기</button><button type="button" class="s" id="geoSave">저장</button>${g.lat?`<a class="s" href="${'https:/'+'/www.google.com/maps?q='}${g.lat},${g.lng}" target="_blank" rel="noopener">지도에서 확인</a>`:''}</div>
-   <p class="note" style="margin:6px 0 0">본사에서는 주소로 찾거나 지도에서 핀을 옮겨 정하고, 매장에 있을 땐 ‘지금 있는 곳으로 채우기’를 써도 됩니다. 구글지도에서 복사한 ‘37.64, 126.89’ 형태 좌표를 위도 칸에 붙여 넣어도 됩니다. 쇼핑몰은 GPS가 튀어서 반경 500m 권장.</p>`:`<p class="note" style="margin:6px 0 0">${g.lat?'매장 위치가 설정되어 있습니다.':'매장 위치는 본사운영/R&D가 설정합니다.'} 직원 PIN은 아래 직원을 눌러 발급하세요.</p>`}</details>`}
+   <p class="note" style="margin:6px 0 0">본사에서는 주소로 찾거나 지도에서 핀을 옮겨 정하고, 매장에 있을 땐 ‘지금 있는 곳으로 채우기’를 써도 됩니다. 구글지도에서 복사한 ‘37.64, 126.89’ 형태 좌표를 위도 칸에 붙여 넣어도 됩니다. 쇼핑몰은 GPS가 튀어서 반경 500m 권장.</p>`:`<p class="note" style="margin:6px 0 0">${g.lat?'매장 위치가 설정되어 있습니다.':'매장 위치는 본사운영/R&D가 설정합니다.'} 직원 PIN은 아래 직원을 눌러 발급하세요.</p>`}</details>`;
+  else if(D.role==='store'){const pv=[50,100,150,200,300,500].filter(x=>x<=g.rmax),cur=V.geoRD!=null?V.geoRD:g.r;h+=`<details class="mcx gcard" ${V.geoROpen?'open':''}><summary><b>출퇴근 반경</b> <small>${g.lat?`지금 ${g.r}m · PIN ${pins}명 · 서명 ${sg}명`:'<b class="up">매장 위치 미설정</b>'}</small></summary>
+   ${g.lat?`<p class="note" style="margin:8px 0 6px">매장 입구에서 이 거리 안에 있어야 출퇴근을 누를 수 있어요. 위치(핀)는 본사운영/R&D가 정합니다.</p>
+   <div class="mpick">${pv.map(x=>`<button type="button" data-geor="${x}" class="${cur===x?'on':''}">${x}m</button>`).join('')}</div>
+   <div class="row" style="gap:6px;margin-top:8px;align-items:center"><label style="flex:1;display:flex;align-items:center;gap:6px">직접<input id="geo_rs" type="number" step="10" min="50" max="${g.rmax}" value="${cur}" style="width:90px;min-height:36px"> m</label><button type="button" class="s" id="geoRSave" ${cur===g.r?'disabled':''}>반경 저장</button></div>
+   <div id="geoMap" class="gmap" data-ro="1" style="margin-top:8px"></div>
+   <p class="note" style="margin:4px 0 0">50m ~ ${g.rmax}m 안에서 정할 수 있어요 (본사 상한). 쇼핑몰·지하는 GPS가 튀어서 너무 줄이면 매장 안에서도 출근이 안 될 수 있어요 — 줄인 뒤 직원 한 명이 실제로 눌러 보고 확인하세요.${g.by?`<br>최근 변경 · ${esc(g.by)}`:''}</p>`:'<p class="note" style="margin:8px 0 0">매장 위치를 본사운영/R&D가 먼저 설정해야 반경을 정할 수 있어요.</p>'}</details>`}}
  h+=`<div class="mseg" style="margin:8px 0">${cats.map(([k,t,L])=>`<button type="button" data-stcat="${k}" class="${k===cat?'on':''}">${t} <b>${L.length}</b></button>`).join('')}</div>`;
  if(V.stOpen==='new')h+=`<div class="att open" style="margin-bottom:10px"><b>새 ${({hall:'홀 직원',kit:'주방 직원',pt:'파트타이머',day:'일당·세척 명부'})[cat]}</b>${stForm(cat,null)}</div>`;
  h+=`<input type="search" id="stQ" value="${esc(V.stQ||'')}" placeholder="이름 검색" style="width:100%;min-height:38px;margin-bottom:8px"><div id="stList">${stListHtml()}</div>`;
  if(isAdm()){const L=(D.staffLog||[]).filter(l=>l['지점']===S.br).slice(-10).reverse();if(L.length)h+=`<details class="mdone"><summary>최근 변경 이력</summary><div class="mbox">${L.map(l=>`<div class="mrow"><div><b>${esc(l['이름'])} · ${esc(l['구분'])}</b><small class="d">${esc(l['내용'])}</small></div><div class="mr"><small>${esc(String(l['일시']).slice(5,16))}</small><small>${esc(l['입력'])}</small></div></div>`).join('')}</div></details>`}
  $('main').innerHTML=h;GM=null;if(document.querySelector('.gcard[open] #geoMap'))geoMapInit()}
 
+
+/* ---- 우리 지점 규칙 (예상 스케줄) ---- */
+const srRule=d=>d.rule||(d.rule=JSON.parse(JSON.stringify(schRuleOf(d.br))));
+const srCanEdit=br=>isAdm()||(D.role==='store'&&!srLocked(br));
+function srSumTxt(r){const a=[];a.push(r.we>0?`주말 휴무 1인 월 ${r.we}일`:'주말 휴무 따로 안 정함');a.push(`연속 근무 최대 ${r.run}일`);if(r.ban.length)a.push(`${r.ban.map(i=>DOW[i]).join('·')} 휴무 금지`);a.push(`관리자 ${({we:'주말',all:'매일',none:'제한 없음'})[r.mgr]}${r.mgr==='none'?'':' 확보'}`);return a.join(' · ')}
+function srCardHtml(d,P){const r=srRule(d),lk=srLocked(d.br),chip=(ok,t)=>`<span class="fl ${ok?'ok':'bad'}">${ok?'✓':'!'} ${t}</span>`;
+ let res='';if(P){const ws=P.weShort||[];
+  res=`<div class="srres">${r.we>0?chip(!ws.length,ws.length?`주말 휴무 미달 ${ws.length}명`:`주말 휴무 전원 ${r.we}일 이상`):''}${chip(P.mp.maxRun<=r.run,`연속 근무 최대 ${P.mp.maxRun}일`)}${r.mgr!=='none'?chip(!P.mgSum.none,P.mgSum.none?`관리자·매니저 모두 없는 날 ${P.mgSum.none}일`:P.mgSum.dep?`점장급 쉬는 날 ${P.mgSum.dep}일 · 매니저 근무`:'관리자 공백 없음'):''}</div>
+  ${ws.length?`<small class="d" style="display:block;margin-top:4px">${ws.map(w=>`${esc(w.name)} ${w.have}일`).join(' · ')} — 최소인원 때문에 못 넣었어요 (우선순위를 바꾸거나 파트·일당으로 보충)</small>`:''}`}
+ return`<div class="mcx srcard"><div class="hd"><b>⚙ 우리 지점 규칙</b><button type="button" class="s g" id="srOpen">${srCanEdit(d.br)?'바꾸기':'보기'}</button></div><small class="d">${esc(srSumTxt(r))}${lk?' · 🔒 본사 잠금':''}</small>${res}</div>`}
+function srSheetHtml(d){const r=srRule(d),ed=srCanEdit(d.br),dis=ed?'':'disabled',by=bsetOf(d.br,'schRuleBy');
+ const seg=(k,opts)=>`<div class="mseg" style="margin:4px 0 0">${opts.map(([v,t])=>`<button type="button" data-srv="${k}|${v}" class="${String(r[k])===String(v)?'on':''}" ${dis}>${t}</button>`).join('')}</div>`;
+ const stp=(k,lab,sub)=>`<div class="stp"><span>${lab}${sub?`<small class="d" style="display:block">${sub}</small>`:''}</span><button type="button" data-srk="${k}|-1" ${dis}>−</button><b>${r[k]}${k==='we'&&!r[k]?'':'일'}</b><button type="button" data-srk="${k}|1" ${dis}>+</button></div>`;
+ return`<div class="msheet"><div class="msh"><div class="hd"><b>⚙ ${esc(d.br)} 스케줄 규칙</b><button type="button" class="s g" id="srClose">닫기</button></div><div class="mshb">
+  ${!ed?`<div class="mtodo" style="margin:0 0 8px"><b>🔒 본사운영/R&D가 잠근 규칙이에요</b><span>바꾸려면 본사에 요청해 주세요</span></div>`:''}
+  <div class="mcx">${stp('we','주말(토·일) 휴무 · 1인당 월','0 = 따로 정하지 않음')}${stp('run','연속 근무 최대','이 날수를 넘겨 계속 일하지 않게')}</div>
+  <div class="mcx"><b>이틀 붙여 쉬기</b>${seg('pair',[[0,'상관없음'],[1,'가능하면'],[2,'적극적으로']])}
+   <b style="display:block;margin-top:10px">개인 선호휴무 반영</b>${seg('pw',[['약','약하게'],['중','보통'],['강','강하게']])}
+   <b style="display:block;margin-top:10px">관리자·매니저 한 명은 꼭 근무</b>${seg('mgr',[['we','주말·공휴일'],['all','매일'],['none','제한 없음']])}
+   <b style="display:block;margin-top:10px">휴무를 넣지 않을 요일</b><div class="mpick" style="margin-top:4px">${DOW.map((x,i)=>`<button type="button" data-srban="${i}" class="${r.ban.includes(i)?'on':''}" ${dis}>${x}</button>`).join('')}</div><small class="d">승인된 휴무·연차 요청은 그대로 들어가요</small></div>
+  <div class="mcx"><b>우선순위</b> <small class="d">위에 있을수록 먼저 지켜요</small><ol class="srord">${r.order.map((k,i)=>`<li><span><i>${i+1}</i>${SR_LAB[k]}${k==='we'&&!r.we?' <small class="d">(주말 휴무 0일이라 적용 안 됨)</small>':''}</span><span><button type="button" data-srmv="${i}|-1" ${dis||(i?'':'disabled')}>▲</button><button type="button" data-srmv="${i}|1" ${dis||(i<r.order.length-1?'':'disabled')}>▼</button></span></li>`).join('')}</ol></div>
+  ${isAdm()?`<label class="mpchk" style="margin:4px 0 8px"><input type="checkbox" id="srLock" ${srLocked(d.br)?'checked':''}> 점장/매니저가 바꾸지 못하게 잠그기</label>`:''}
+  <p class="note" style="margin:0 0 8px">바꾸면 아래 예상 스케줄이 바로 다시 계산돼요. 저장해야 다음 달에도 이 규칙으로 만들어져요.${by?` · 마지막 저장 ${esc(by)}`:''}</p>
+  ${ed?`<div class="row" style="gap:6px"><button type="button" class="s g" id="srReset">기본값으로</button><button type="button" class="s" id="srSave" style="flex:1">이 규칙 저장</button></div>`:''}
+ </div></div></div>`}
 /* ---- 폰: 다음 달 예상 스케줄 만들기 (5단계) ---- */
 const MP_STEPS=['예상매출','최소 운영인원','파트타이머·일당','휴점일·휴무','결과·확정'];
-function mpCalc(){const d=V.draft,keepG=G,saveB=D.branches;G=d.g;PTO=d.pts;REQO=d.reqs;
+function mpCalc(){const d=V.draft,keepG=G,saveB=D.branches;G=d.g;PTO=d.pts;REQO=d.reqs;RULEO=d.rule||null;
  try{D.branches=D.branches.filter(x=>x['지점']!==d.br).concat([brRow(d)]);
   const P=plan(d.br,d.ym,d.pr);(d.swaps||[]).forEach(w=>{const r=P.rows.find(x=>x.name===w.n&&!x.pt);if(r&&r.codes[w.i]===1&&r.codes[w.j]===0&&!(r.req&&r.req.has(w.j))){r.codes[w.i]=0;r.codes[w.j]=1}});if((d.swaps||[]).length&&P.ct&&P.need){const tl=(i,dk)=>{let f=P.ct.pf[dk][i];P.rows.forEach(r=>{if(r.dept===dk&&!r.pt)f+=duty(r.codes[i])});return{f,p:P.ct.pp[dk][i]}};P.gap=P.cal.days.map((_,i)=>{const o={};for(const dk of['hall','kit']){const t=tl(i,dk),m=Math.max(0,P.mins[i][dk]-t.f),n=Math.max(0,P.need[i][dk]-t.f-t.p);o[dk]={min:m,sales:Math.max(0,n-m)}}return o});const sm=k=>P.gap.reduce((a,g)=>a+g.hall[k]+g.kit[k],0);P.gapSales=sm('sales');P.gapMin=sm('min')}
   const ros=roster(d.br),ptU=C.ptRate*C.ptH*C.ptCoef,gm=P.gap.reduce((s2,g,i)=>s2+(g.hall.min+g.kit.min)*(P.cal.days[i].pk&&C.dailyPk?C.dailyPk:C.daily),0),fill=gm+P.gapSales*ptU+P.ct.ptShortCost+P.ct.dlCost,sch=P.rows.reduce((s2,r)=>s2+r.sal*load(),0)+P.ptCost;
-  let mr=0;P.rows.filter(r=>!r.pt).forEach(r=>{let c=0;r.codes.slice(0,P.cal.n).forEach(v=>{c=v===1?c+1:0;if(c>mr)mr=c})});P.mp={ros,gm,fill,sch,tot:sch+fill,maxRun:mr};d.P=P;return P}finally{D.branches=saveB;G=keepG;PTO=null;REQO=null}}
+  let mr=0;P.rows.filter(r=>!r.pt).forEach(r=>{let c=0;r.codes.slice(0,P.cal.n).forEach(v=>{c=v===1?c+1:0;if(c>mr)mr=c})});P.mp={ros,gm,fill,sch,tot:sch+fill,maxRun:mr};d.P=P;return P}finally{D.branches=saveB;G=keepG;PTO=null;REQO=null;RULEO=null}}
 const canPlan=()=>isAdm()||(D.role==='store'&&V.ym>D.today.slice(0,7)&&!((planRec(V.br,V.ym)||{}).status==='확정'));
 /* 예상 스케줄: 전월·전년 동월 요일별 실매출 · 근무 인원 참고 */
 async function loadRef(br,ym){V.ref=V.ref||{};const k=br+'|'+ym;if(V.ref[k])return;V.ref[k]={loading:1};
@@ -1827,6 +1870,7 @@ function mPlan(){if(!canPlan()){V.view='sched';render();return}
    <button type="button" class="g s" id="prqAdd" style="width:100%;margin-top:6px">+ 기준 추가</button>
    <details class="mdone" style="margin-top:10px"><summary>고정 파트타이머 ${d.pts.length}명 <small style="font-weight:400">(변경은 근무자 탭)</small></summary><div class="mbox">${d.pts.map(p=>`<div class="mrow"><div><b>${esc(p.name)}</b><small class="d">${esc(p.dept)} · ${esc(p.days)} · ${esc(p.st)}~${esc(p.en)}</small></div></div>`).join('')||'<div class="mrow"><small>없음</small></div>'}</div></details>
    <div class="mtodo ${P.ct.ptShort?'':'ok'}" style="margin-top:8px"><b>${P.ct.ptShort?`파트 빈자리 ${P.ct.ptShort}회 → 일당 보충`:'파트타이머 기준 충족'}</b><span>${P.ct.dl?`일당 ${P.ct.dl}명·일`:''}</span></div>`}
+ if(st===3)h+=srCardHtml(d,null);
  if(st===3){const cl=(D.closed||[]).filter(x=>x['지점']===d.br&&String(x['날짜']).slice(0,7)===d.ym).sort((a,b)=>String(a['날짜']).localeCompare(b['날짜']));
   const lv=(D.leaves||[]).filter(x=>x['지점']===d.br&&String(x['날짜']).slice(0,7)===d.ym).sort((a,b)=>String(a['날짜']).localeCompare(b['날짜']));const add=V.mpAdd;
   h+=`<div class="mcx"><div class="hd"><b>휴점일 ${cl.length}일</b>${isAdm()?`<button type="button" class="s g" data-mpadd="cl">${add==='cl'?'닫기':'+ 추가'}</button>`:'<small class="note" style="margin:0">본사운영/R&D가 등록</small>'}</div>
@@ -1838,7 +1882,7 @@ function mPlan(){if(!canPlan()){V.view='sched';render();return}
    ${lv.some(x=>lvSt(x)==='대기')?'<p class="note" style="margin:6px 0 0">검토 중인 휴무는 결재함에서 승인하면 반영됩니다.</p>':''}</div>`}
  if(st===4){const er=P.mp.tot/(P.S||1),l=lvOf(er),sd=P.gap.filter(g=>g.hall.min+g.kit.min>0).length;
   const chip=(ok,t)=>`<span class="fl ${ok?'ok':'bad'}">${ok?'✓':'!'} ${t}</span>`;
-  h+=`<div class="mpsum ${l?'L-'+l.k:''}"><div><span>예상 인건비율${l?' · '+l.t:''}</span><b>${pct(er)}</b></div><div class="r"><small>인건비 ${man(P.mp.tot)}<br>기준 ${man(P.budget)}</small></div></div>
+  h+=`<div class="mpsum ${l?'L-'+l.k:''}"><div><span>예상 인건비율${l?' · '+l.t:''}</span><b>${pct(er)}</b></div><div class="r"><small>인건비 ${man(P.mp.tot)}<br>기준 ${man(P.budget)}</small></div></div>${srCardHtml(d,P)}
 
    <div class="mcal">${['월','화','수','목','금','토','일'].map(x=>`<i>${x}</i>`).join('')}${Array(P.cal.days[0].dw).fill('<span></span>').join('')}${P.cal.days.map((x,i)=>{const g=P.gap[i],n=g.hall.min+g.kit.min,sx=g.hall.sales+g.kit.sales,on=P.rows.filter(r=>!r.pt&&r.codes[i]===1).length;return`<button type="button" data-pday="${i}" class="${x.cl?'cl':n?'bad':sx?'need':''} ${x.pk?'pk':''}">${x.d}${x.cl?'<small>휴점</small>':`<small class="on">${on}명</small>`}${!x.cl&&(n||sx)?`<em>+${n+sx}</em>`:''}</button>`}).join('')}</div>
    <div class="mleg"><span><i class="lg on"></i>정규 근무 인원</span><span><i class="lg need"></i>파트·일당 필요</span><span><i class="lg bad"></i>최소인원 부족</span></div>
@@ -1856,6 +1900,7 @@ function mPlan(){if(!canPlan()){V.view='sched';render();return}
        return`<div class="mqv"><b>${esc(r.name)} · ${mDn(dstr(d.ym,x.d))} 근무로 바꾸고 대신 쉴 날</b><small class="d" style="display:block;margin:2px 0 6px">앞뒤 7일 안에서 고르면 그날 정규가 1명 줄어요 · 줄어든 날은 파트·일당으로 채워요</small><div class="mpick">${opts.length?opts.map(o=>`<button type="button" data-pswap="${esc(r.name)}|${o.j}|${i}" class="${o.low?'bad':o.after?'':'ok'}">${mDn(dstr(d.ym,o.y.d))}<small>정규 ${o.n0}→${o.n0-1}${o.low?' · 최소 미달':o.after?` · 일당 ${o.after}`:' · 여유'}</small></button>`).join(''):'<small>앞뒤 7일 안에 바꿀 근무일이 없습니다</small>'}</div></div>`})(off.find(r=>r.name===V.pSwapTo)):''}</div>`};
    h+=`<div class="msheet"><div class="msh"><div class="hd"><b>${mDn(dstr(d.ym,x.d))}${x.cl?' 휴점':''}</b><button type="button" class="s g" id="pDayClose">닫기</button></div><div class="mshb">${x.cl?'<p>휴점일입니다.</p>':part('hall')+(deptOne(d.br)?'':part('kit'))}</div></div></div>`}}
  h+=`</div><div class="mpnav ${st===4?'three':''}">${st>0?`<button type="button" class="g" data-mpstep="${st-1}">이전</button>`:'<span></span>'}${st<4?`<button type="button" data-mpstep="${st+1}">다음 · ${MP_STEPS[st+1]}</button>`:`<button type="button" class="g" id="pReshuf">다시 섞기</button>${isAdm()?'<button type="button" id="pConfirm">확정</button>':'<button type="button" id="pSubmit">보고하기</button>'}`}</div>${st===4?`<div class="mpsub"><button type="button" class="s g" id="pSave">임시 저장</button>${isAdm()&&pr.status==='검토요청'?'<button type="button" class="s g" id="pRevise" style="color:var(--bad)">수정 요청</button>':''}<small>${isAdm()?'확정하면 점장/매니저 앱 스케줄에 바로 나옵니다':'보고하면 본사운영/R&D가 검토하고 확정합니다'}</small></div>`:''}`;
+ if(V.srOpen)h+=srSheetHtml(d);
  $('main').innerHTML=h}
 function mpLive(){const P=mpCalc(),k=document.querySelectorAll('main .kpi b');if(k[0])k[0].textContent=man(P.S);if(k[1])k[1].textContent=man(P.budget);const sm=document.querySelectorAll('main .kpi small');if(sm[0])sm[0].textContent='일평균 '+man(P.S/P.cal.n)}
 function renderPw(){$('ctl').hidden=$('tabs').hidden=true;document.body.classList.remove('wiz');const rn={admin:'본사임원 (HQ)',brand:'본사운영/R&D',store:'점장/매니저'}[D.role]||'';
@@ -2040,7 +2085,7 @@ function attToday(br,t0){const t=t0||D.today,ym=t.slice(0,7),i=+t.slice(8)-1,LS=
 function lateLog(br,ym){const out=[],last=ym===D.today.slice(0,7)?+D.today.slice(8):new Date(+ym.slice(0,4),+ym.slice(5),0).getDate();
  for(let d=1;d<=last;d++){const t=dstr(ym,d);if(!(D.att||[]).some(o=>o['지점']===br&&String(o['날짜'])===t))continue;try{attToday(br,t).L.forEach(x=>{if(x.a&&x.late>5)out.push({d:t,nm:x.nm,st:x.st,at:x.a['시각'],m:x.late})})}catch(e){}}
  return out.reverse()}
-function geoOfC(br){const g={};(D.bset||[]).filter(o=>o['지점']===br).forEach(o=>{g[o['항목']]=o['값']});return{lat:+g.geoLat||null,lng:+g.geoLng||null,r:+g.geoR||500,open:String(g.openTime||'')}}
+function geoOfC(br){const g={};(D.bset||[]).filter(o=>o['지점']===br).forEach(o=>{g[o['항목']]=o['값']});return{lat:+g.geoLat||null,lng:+g.geoLng||null,r:+g.geoR||500,open:String(g.openTime||''),rmax:+g.geoRMax||1000,by:String(g.geoRBy||'')}}
 function attCardHtml(br){const T=attToday(br);if(!T.L.length)return'';
  return`<h3 class="mh">오늘 출근 <small style="font-weight:400">${+T.t.slice(5,7)}/${+T.t.slice(8)}</small></h3><div class="mbox"><div class="mrow"><b style="font-size:16px">${(()=>{const a=T.L.filter(x=>!x.absent&&!x.out&&!x.sup),am=a.filter(x=>x.slot!=='pm').length,pm=a.filter(x=>x.slot!=='am').length;return`<span style="color:#1f8a4c">오전 ${am}명</span> · <span style="color:#d9363e">오후 ${pm}명</span>`})()}</b>${T.late&&isHQ()?`<span class="tag warn">지각 ${T.late}</span>`:''}</div><button type="button" class="mbtnrow" data-mgo="report">인력보고 하기 ›</button></div>`}
 function mgrList(br){return(D.staff||[]).filter(e=>e['지점']===br&&String(e['재직']).toUpperCase()!=='N'&&deptKey(e['부서'])==='hall'&&isMgrG(e['직급']))}
@@ -2111,13 +2156,15 @@ let LF=null;function loadLeaf(){if(window.L&&window.L.map)return Promise.resolve
  LF=new Promise((res,rej)=>{const ln=document.createElement('link');ln.rel='stylesheet';ln.href=base+(window.__LEAF?'leaflet.css':'leaflet.min.css');document.head.appendChild(ln);const sc=document.createElement('script');sc.src=base+(window.__LEAF?'leaflet.js':'leaflet.min.js');sc.onload=res;sc.onerror=()=>{LF=null;rej(new Error('지도를 불러오지 못했습니다'))};document.head.appendChild(sc)});return LF}
 let GM=null;
 async function geoMapInit(){const el=$('geoMap');if(!el||el.dataset.on)return;el.dataset.on='1';try{await loadLeaf()}catch(e){el.innerHTML='<p class="note" style="padding:10px">지도를 불러오지 못했습니다. 위도·경도를 직접 넣어 주세요.</p>';return}
+ if(el.dataset.ro){const g=geoOfC(V.br),LL=window.L,c=[g.lat,g.lng],m=LL.map(el,{zoomControl:true,attributionControl:true,dragging:true}).setView(c,17);LL.tileLayer('https:/'+'/{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(m);
+  LL.marker(c,{icon:LL.divIcon({className:'gpin',html:'<i></i>',iconSize:[28,36],iconAnchor:[14,34]})}).addTo(m);const ci=LL.circle(c,{radius:+(($('geo_rs')||{}).value)||g.r,color:'#1d4f91',weight:2,fillOpacity:.12}).addTo(m);GM={m,ci,ro:1};setTimeout(()=>{m.invalidateSize();m.fitBounds(ci.getBounds(),{padding:[16,16]})},60);return}
  const la=+$('geo_lat').value,lo=+$('geo_lng').value,has=la&&lo,c=has?[la,lo]:[37.5665,126.978];
  const LL=window.L,m=LL.map(el,{zoomControl:true,attributionControl:true}).setView(c,has?16:11);LL.tileLayer('https:/'+'/{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(m);
  const mk=LL.marker(c,{draggable:true,icon:LL.divIcon({className:'gpin',html:'<i></i>',iconSize:[28,36],iconAnchor:[14,34]})}).addTo(m),ci=LL.circle(c,{radius:+$('geo_r').value||500,color:'#1d4f91',weight:2,fillOpacity:.12}).addTo(m);if(!has){mk.setOpacity(.4)}
  const put=(p,pan)=>{mk.setLatLng(p).setOpacity(1);ci.setLatLng(p);$('geo_lat').value=(+p.lat).toFixed(6);$('geo_lng').value=(+p.lng).toFixed(6);if(pan)m.setView(p,Math.max(m.getZoom(),16))};
  mk.on('drag',e=>{ci.setLatLng(e.target.getLatLng())});mk.on('dragend',e=>put(e.target.getLatLng()));m.on('click',e=>put(e.latlng));
  GM={m,mk,ci,put};setTimeout(()=>m.invalidateSize(),60)}
-function geoSync(){if(!GM)return;const la=+$('geo_lat').value,lo=+$('geo_lng').value;if(la&&lo){GM.mk.setLatLng([la,lo]).setOpacity(1);GM.ci.setLatLng([la,lo]);GM.m.setView([la,lo],Math.max(GM.m.getZoom(),16))}GM.ci.setRadius(+$('geo_r').value||500)}
+function geoSync(){if(!GM)return;if(GM.ro){const v=+(($('geo_rs')||{}).value)||0;if(v>=50){GM.ci.setRadius(v);GM.m.fitBounds(GM.ci.getBounds(),{padding:[16,16]})}return}const la=+$('geo_lat').value,lo=+$('geo_lng').value;if(la&&lo){GM.mk.setLatLng([la,lo]).setOpacity(1);GM.ci.setLatLng([la,lo]);GM.m.setView([la,lo],Math.max(GM.m.getZoom(),16))}GM.ci.setRadius(+$('geo_r').value||500)}
 
 const CLN_T=[['출퇴근','출퇴근 기록',1],['근무변경','당일 근무 변경 (스케줄도 원래대로)',1],['비정규요청','파트·일당 요청',1],['휴무요청','휴무 요청',1],['직원변경요청','직원 추가·수정 요청',1],['월말메모','월말 메모',1],['증빙서류','증빙서류 (파일은 휴지통으로)',1],['위치동의','위치정보 동의 서명 (지우면 다시 서명해야 함)',0]];
 function clnHtml(){const c=V.cln||{};return`<details class="mcx" data-sec="cln" style="margin-top:14px" ${c.open?'open':''}><summary><b>테스트 기록 정리 · 시트 정리</b> <small>매장 테스트 후 기록 지우기</small></summary>
@@ -2928,11 +2975,21 @@ document.addEventListener('click',async e=>{if(await ctrClick(e))return;const md
  if(b.dataset.csimg){const[br,nm]=b.dataset.csimg.split('|');b.disabled=true;try{const d=await ADM('consentImg',br,nm);const bx=document.createElement('div');bx.id='docBox';bx.style.cssText='position:fixed;inset:0;background:rgba(14,18,32,.6);z-index:40;display:grid;place-items:center;padding:12px';bx.innerHTML=`<div style="background:#fff;border-radius:12px;padding:14px;max-width:96vw;display:grid;gap:8px"><b>${esc(nm)} 위치정보 동의 서명</b><small class="note" style="margin:0">${esc(d.ver)} · ${esc(d.at)}${d.off?` · <b class="up">철회 ${esc(d.off)}</b>`:''}</small><img src="data:image/png;base64,${d.b64}" style="max-width:100%;border:1px solid var(--line);border-radius:8px"><button type="button" id="docClose">닫기</button></div>`;document.body.appendChild(bx)}catch(er){toast('실패: '+(er&&er.message||er))}b.disabled=false;return}
  if(b.id==='geoFind'){const q=$('geo_q').value.trim();if(!q){toast('주소나 매장 이름을 넣어 주세요');return}b.disabled=true;try{const R=await ADM('geocode',V.br,q);$('geoRes').innerHTML=R.length?`<div class="mbox" style="margin-top:6px">${R.map(x=>`<div class="mrow" data-gpick="${x.lat},${x.lng}" style="cursor:pointer"><div><b style="font-size:13px">${esc(x.addr)}</b></div><span>›</span></div>`).join('')}</div>`:'<p class="note">찾은 곳이 없습니다. 도로명 주소로 다시 넣어 보세요.</p>'}catch(er){toast('검색 실패: '+(er&&er.message||er))}b.disabled=false;return}
  if(b.id==='geoHere'){if(!navigator.geolocation){toast('위치를 쓸 수 없는 기기입니다');return}b.disabled=true;b.textContent='위치 확인 중…';navigator.geolocation.getCurrentPosition(p=>{$('geo_lat').value=p.coords.latitude.toFixed(6);$('geo_lng').value=p.coords.longitude.toFixed(6);geoSync();b.disabled=false;b.textContent='지금 있는 곳으로 채우기';toast(`현재 위치를 넣었습니다 (오차 약 ${Math.round(p.coords.accuracy)}m) · 저장을 눌러 주세요`)},e=>{b.disabled=false;b.textContent='지금 있는 곳으로 채우기';toast('위치를 받지 못했습니다')},{enableHighAccuracy:true,timeout:15000});return}
- if(b.id==='geoSave'){b.disabled=true;try{await ADM('saveGeo',V.br,$('geo_lat').value,$('geo_lng').value,$('geo_r').value,$('geo_open').value);await loadAll();toast('매장 위치를 저장했습니다');mStaff()}catch(er){toast('실패: '+(er&&er.message||er));b.disabled=false}return}
+ if(b.dataset.geor){V.geoRD=+b.dataset.geor;const x=$('geo_rs');if(x)x.value=V.geoRD;geoSync();const bt=$('geoRSave');if(bt)bt.disabled=V.geoRD===geoOfC(V.br).r;document.querySelectorAll('[data-geor]').forEach(y=>y.classList.toggle('on',+y.dataset.geor===V.geoRD));return}
+ if(b.id==='geoRSave'){const v=+(($('geo_rs')||{}).value)||0,g=geoOfC(V.br);if(v<50||v>g.rmax){toast(`50m ~ ${g.rmax}m 안에서 정해 주세요`);return}if(!confirm(`출퇴근 반경을 ${g.r}m → ${v}m 로 바꿀까요?\n바꾼 뒤 직원 한 명이 매장 안에서 출근을 눌러 확인해 주세요.`))return;b.disabled=true;try{await ADM('setGeoR',V.br,v);await loadAll();V.geoRD=null;V.geoROpen=1;toast(`출퇴근 반경을 ${v}m 로 바꿨어요`);mStaff()}catch(er){toast('실패: '+String(er&&er.message||er).replace(/^Error:\s*/,''));b.disabled=false}return}
+ if(b.id==='geoSave'){b.disabled=true;try{await ADM('saveGeo',V.br,$('geo_lat').value,$('geo_lng').value,$('geo_r').value,$('geo_open').value);if($('geo_rmax'))await ADM('setGeoRMax',V.br,$('geo_rmax').value);await loadAll();toast('매장 위치를 저장했습니다');mStaff()}catch(er){toast('실패: '+(er&&er.message||er));b.disabled=false}return}
  if(b.id==='psPrev'){const P=V.ps;P.br=$('ps_br').value;P.ym=$('ps_ym').value;P.st=+$('ps_st').value||1;P.text=$('ps_txt').value;if($('ps_ex'))P.ex=$('ps_ex').value;P.parsed=psParse(P.text,P.br,P.ym,P.st);$('psOut').innerHTML=psPrevHtml(P.parsed,P.br,P.ym);return}
  if(b.id==='psSave'){const P=V.ps;if(!P||!P.parsed||!P.parsed.rows.length)return;const ex=+String(P.ex||'').replace(/[^\d]/g,'')||0;if(!confirm(`${P.br} ${P.ym.replace('-','년 ')}월 · ${P.parsed.rows.length}명 스케줄을 넣을까요?`))return;b.disabled=true;
   try{const r=await ADM('schedPaste',P.br,P.ym,P.parsed.rows.map(x=>({name:x.name,days:x.days})),ex);await loadAll();toast(`${r.people}명 · ${r.cells}칸 넣었어요${r.plan?' · 월계획을 확정으로 만들었어요':''}`);V.ps={br:P.br,ym:P.ym,open:true};render()}catch(er){toast(String(er&&er.message||er).replace(/^Error:\s*/,''));b.disabled=false}return}
  if(b.id==='csTxtSave'){b.disabled=true;try{await ADM('saveConsentText',$('cs_txt').value,$('cs_ver').value);await loadAll();toast('동의서 문구를 저장했습니다. 직원들은 새 버전에 다시 서명합니다');render()}catch(er){toast('실패: '+(er&&er.message||er));b.disabled=false}return}
+ if(b.id==='srOpen'){V.srOpen=1;mPlan();return}
+ if(b.id==='srClose'){V.srOpen=0;mPlan();return}
+ if(b.dataset.srk){const[k,dl]=b.dataset.srk.split('|'),r=srRule(V.draft);r[k]=k==='we'?Math.max(0,Math.min(4,r[k]+ +dl)):Math.max(4,Math.min(7,r[k]+ +dl));mPlan();return}
+ if(b.dataset.srv){const[k,v]=b.dataset.srv.split('|'),r=srRule(V.draft);r[k]=k==='pair'?+v:v;mPlan();return}
+ if(b.dataset.srban){const i=+b.dataset.srban,r=srRule(V.draft);r.ban=r.ban.includes(i)?r.ban.filter(x=>x!==i):r.ban.concat([i]).sort();mPlan();return}
+ if(b.dataset.srmv){const[i,dl]=b.dataset.srmv.split('|').map(Number),o=srRule(V.draft).order,j=i+dl;if(j>=0&&j<o.length){[o[i],o[j]]=[o[j],o[i]]}mPlan();return}
+ if(b.id==='srReset'){V.draft.rule=JSON.parse(JSON.stringify(SR_DEF));mPlan();return}
+ if(b.id==='srSave'){b.disabled=true;try{const keep=V.draft;await ADM('saveSchRule',keep.br,JSON.stringify(srRule(keep)));await loadAll();V.draft=keep;V.srOpen=0;toast('우리 지점 규칙을 저장했어요');mPlan()}catch(er){toast('실패: '+String(er&&er.message||er).replace(/^Error:\s*/,''));b.disabled=false}return}
  if(b.dataset.mpstep!=null){V.mpStep=+b.dataset.mpstep;V.pSwap=null;mPlan();window.scrollTo(0,0);return}
  if(b.dataset.pm){V.draft.pr.method=b.dataset.pm;mPlan();return}
  if(b.dataset.mpmk){V.mpMk=b.dataset.mpmk;mPlan();return}
@@ -3063,8 +3120,10 @@ document.addEventListener('click',async e=>{if(await ctrClick(e))return;const md
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.classList&&d.classList.contains('gcard')&&d.open)geoMapInit();if(d&&d.dataset&&d.dataset.attopen){if(d.open)V.attGridOpen=d.dataset.attopen;else if(V.attGridOpen===d.dataset.attopen)V.attGridOpen=null}},true);
 document.addEventListener('input',e=>{const t=e.target;if(t&&V.ps&&t.id==='ps_txt'){V.ps.text=t.value;V.ps.parsed=null;return}if(t&&V.ps&&t.id==='ps_ex'){V.ps.ex=t.value;return}if(t&&t.id==='fd_self'){V.fedSelf=t.value;return}if(!t||!t.dataset||!V.fedEd)return;if(t.dataset.fdn!==undefined)V.fedEd[+t.dataset.fdn].name=t.value;else if(t.dataset.fdu!==undefined)V.fedEd[+t.dataset.fdu].url=t.value.trim()});
 document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='cfgFile'||!t.files||!t.files[0])return;try{const d=JSON.parse(await t.files[0].text());if(!confirm(`공통 설정 파일(${d.at||''})을 이 서버에 넣을까요? 지금 공통 설정·급여표·공휴일이 바뀝니다.`)){t.value='';return}const r=await ADM('cfgImport',d);await loadAll();toast(`넣었습니다 · 설정 ${r.c}개 · 급여표 ${r.grades}줄 · 공휴일 ${r.hols}일`);render()}catch(x){toast('가져오지 못했습니다: '+String(x&&x.message||x).replace(/^Error:\s*/,''))}t.value=''});
+document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='srLock'||!V.draft)return;t.disabled=true;try{await ADM('setSchLock',V.draft.br,t.checked);const keep=V.draft;await loadAll();V.draft=keep;toast(t.checked?'규칙을 잠갔어요 · 점장/매니저는 보기만 가능':'잠금을 풀었어요');mPlan()}catch(er){toast('실패: '+String(er&&er.message||er).replace(/^Error:\s*/,''));t.checked=!t.checked;t.disabled=false}});
 ['input','change'].forEach(ev=>document.addEventListener(ev,e=>{const t=e.target;if(t&&(t.id==='rqaN'||t.id==='rqaH'||(t.dataset&&t.dataset.rqanm!==undefined)))rqaCalc()}));
 document.addEventListener('input',e=>{const el=e.target;
+ if(el.id==='geo_rs'){V.geoRD=+el.value||0;geoSync();const bt=$('geoRSave');if(bt)bt.disabled=V.geoRD===geoOfC(V.br).r;document.querySelectorAll('[data-geor]').forEach(x=>x.classList.toggle('on',+x.dataset.geor===V.geoRD));return}
  if(el.id==='geo_lat'||el.id==='geo_lng'||el.id==='geo_r'){if(el.id==='geo_lat'&&/,/.test(el.value)){const[a,c]=el.value.split(',').map(x=>parseFloat(x));if(isFinite(a)&&isFinite(c)){el.value=a.toFixed(6);$('geo_lng').value=c.toFixed(6)}}geoSync();return}
  if(el.id==='pw1'||el.id==='pw2'){pwCheck();return}
  if(el.id==='stQ'){V.stQ=el.value;const L=$('stList');if(L)L.innerHTML=stListHtml();return}
