@@ -320,6 +320,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}tr.sel td{backg
 @keyframes ldd{0%,80%,100%{opacity:.25;transform:scale(1)}40%{opacity:1;transform:scale(1.25)}}
 #ldOv p{margin:0;color:#5b6478;font-size:14px;text-align:center;line-height:1.5;min-height:42px;padding:0 24px}
 .rspin{display:inline-block;animation:rsp .9s linear infinite}@keyframes rsp{to{transform:rotate(360deg)}}
+table.sg th.tdy{background:#1d2a52!important;color:#fff!important}
 </style>
 </head>
 <body>
@@ -344,7 +345,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}tr.sel td{backg
 </div></header>
 <main class="wrap" id="main"><p id="bootMsg">데이터를 불러오는 중입니다…</p></main>
 <script>
-window.__VER='1/2-b';
+window.__VER='1/2-c';
 window.__showErr=function(t){try{var o=document.getElementById('ldOv');if(o)o.classList.add('off');var lb=document.getElementById('ldBar');if(lb)lb.classList.remove('on')}catch(e){}var m=document.getElementById('main');if(m)m.innerHTML='<div style="border:2px solid #c2381a;border-radius:8px;padding:14px 16px;margin-top:10px"><b>화면을 여는 중 오류가 났습니다</b><p style="margin:6px 0">'+String(t).replace(/[<>&]/g,'')+'</p><p class="note">이 내용을 캡처해서 보내주세요. Apps Script 편집기 왼쪽 ‘실행’ 메뉴에서 getAll 실행 기록의 오류도 함께 보면 원인을 바로 찾을 수 있습니다.</p></div>'};
 window.addEventListener('error',function(e){var src='';try{var L=('<!DOCTYPE html>\n'+document.documentElement.outerHTML).split('\n');for(var k=Math.max(0,e.lineno-3);k<Math.min(L.length,e.lineno+1);k++)src+=(k+1)+': '+L[k].slice(0,300)+'\n'}catch(x){}window.__showErr('스크립트 오류: '+e.message+' (줄 '+e.lineno+', 화면 버전 '+(window.__VER||'?')+')');var m=document.getElementById('main');if(m&&src){var pre=document.createElement('pre');pre.style.cssText='white-space:pre-wrap;font-size:12px;background:#f1f3f8;padding:10px;border-radius:6px;margin-top:8px';pre.textContent=src;m.firstChild.appendChild(pre)}});
 window.addEventListener('unhandledrejection',function(e){window.__showErr('처리되지 않은 오류: '+(e.reason&&e.reason.message||e.reason))});
@@ -2600,7 +2601,7 @@ function updPlan(){
 }
 function grid(cal,rows,need,mins,o){o=o||{};const LT=!!(D&&D.role==='store')&&!o.share,NM=LT||(isBrandM()&&isMob()&&!o.share);const extra=o.extra,ct=o.ct,daily=o.daily,act=o.act,ap=o.appr,br=o.br||V.br,opt=V.opt||(V.opt={mgr:true,slots:false});
  const wkE=i=>cal.days[i].dw===6&&i<cal.n-1,W=(i,h)=>wkE(i)?h.replace('<td','<td style="border-right:2px solid #9aa3b5"').replace('<th','<th style="border-right:2px solid #9aa3b5"'):h;
- const dh=cal.days.map((x,i)=>W(i,`<th class="${x.cl?'cl':x.pk?'pk':''}" title="${esc(x.cn||x.hn)}">${x.d}<br>${x.cl?'휴점':x.h?'공휴':DOW[x.dw]}</th>`)).join('');
+ const dh=cal.days.map((x,i)=>W(i,`<th class="${x.cl?'cl':x.pk?'pk':''}${o&&o.br&&dstr(V.ym,x.d)===D.today?' tdy':''}" title="${esc(x.cn||x.hn)}">${x.d}<br>${x.cl?'휴점':x.h?'공휴':DOW[x.dw]}</th>`)).join('');
  const cell=v=>v===1?'<td class="w"></td>':v==='요청휴무'?'<td class="rq" title="휴무 요청">요청</td>':v===0?'<td class="o">휴</td>':v==='휴점일'?'<td class="cl">휴점</td>':v===''||v==null?'<td></td>':isPT(v)?`<td class="pt" title="${esc(v)}">${ptLab(v)}</td>`:`<td class="x">${esc(String(v).slice(0,2))}</td>`;
  const isP=r=>r.pt||r.grade==='PT'||r.nr,REG=rows.filter(r=>!isP(r)),PTR=rows.filter(isP);
  // 관리자 표시(확정 스케줄처럼 플래그가 없으면 계산)
@@ -3405,6 +3406,15 @@ document.addEventListener('toggle',e=>{const el=e.target;if(el.dataset&&el.datas
 document.getElementById('pinForm').addEventListener('submit',async e=>{e.preventDefault();const p=$('pinIn').value;try{const t=await RUN('login',p);setTok(t);$('pinBox').hidden=true;const cb=PINCB;PINCB=null;if(cb)cb();toast('관리자 모드')}catch(er){$('pinErr').textContent=String(er&&er.message||er).replace(/^Error:\s{0,9}/,'');$('pinIn').select()}});
 boot();
 }
+
+/* 화면 다시 그릴 때 스크롤 유지: 같은 화면 안에서 버튼을 눌러 다시 그려지면 보던 위치 그대로 (다른 화면으로 가면 맨 위)
+   날짜 칩·월 표는 선택한 날(기본 오늘)이 보이게 가로 스크롤 */
+(function(){const mk=()=>[V.view,V.sv||'',V.mv||'',V.msc||'',V.rptMode||'',V.br||'',V.ym||''].join('|');let S0={y:0,k:'',t:0},lock=false;
+ document.addEventListener('click',()=>{S0={y:window.scrollY,k:mk(),t:Date.now()}},true);
+ window.addEventListener('scroll',()=>{if(!lock&&Date.now()-S0.t<15000)S0.y=window.scrollY},{passive:true});
+ const center=()=>{document.querySelectorAll('#main .dchips').forEach(el=>{const on=el.querySelector('.on');if(on)el.scrollLeft=Math.max(0,on.offsetLeft-el.offsetLeft-(el.clientWidth-on.clientWidth)/2)});
+  document.querySelectorAll('#main .scroll').forEach(el=>{if(el.dataset.cx)return;const th=el.querySelector('th.today,td.today,.tdy');if(th){el.scrollLeft=Math.max(0,th.offsetLeft-el.clientWidth/3);el.dataset.cx='1'}})};
+ const go=()=>{const m=document.getElementById('main');if(!m)return setTimeout(go,300);new MutationObserver(()=>{center();if(Date.now()-S0.t<15000&&mk()===S0.k&&S0.y>0){lock=true;const y=S0.y;window.scrollTo(0,y);requestAnimationFrame(()=>{window.scrollTo(0,y);setTimeout(()=>{lock=false},150)})}}).observe(m,{childList:true})};go()})();
 </script>
 </body>
 </html>
