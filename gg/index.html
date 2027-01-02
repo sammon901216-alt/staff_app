@@ -462,6 +462,14 @@ let D=null,C=null,G=[],SAL={},SERR={},SSRC={};
 const V={view:'now',ym:null,br:null,draft:null,rf:{st:'대기'}};
 /* 매출일보 앱 → '?go=close' 로 돌아오면 마감보고를 바로 엶 */
 (function(){try{const q=new URLSearchParams(location.search+'&'+location.hash.replace(/^#/,''));if(q.get('go')==='close'){V.view='report';V.sv='rep';V.rptMode='close';V.fromSales=1}}catch(e){}})();
+/* 화면 다시 그릴 때 스크롤 유지: 같은 화면 안에서 버튼을 눌러 다시 그려지면 보던 위치 그대로 (다른 화면으로 가면 맨 위)
+   날짜 칩·월 표는 선택한 날(기본 오늘)이 보이게 가로 스크롤 */
+(function(){const mk=()=>[V.view,V.sv||'',V.mv||'',V.msc||'',V.rptMode||'',V.br||'',V.ym||''].join('|');let S0={y:0,k:'',t:0},lock=false;
+ document.addEventListener('click',()=>{S0={y:window.scrollY,k:mk(),t:Date.now()}},true);
+ window.addEventListener('scroll',()=>{if(!lock&&Date.now()-S0.t<15000)S0.y=window.scrollY},{passive:true});
+ const center=()=>{document.querySelectorAll('#main .dchips').forEach(el=>{const on=el.querySelector('.on');if(on)el.scrollLeft=Math.max(0,on.offsetLeft-el.offsetLeft-(el.clientWidth-on.clientWidth)/2)});
+  document.querySelectorAll('#main .scroll').forEach(el=>{if(el.dataset.cx)return;const th=el.querySelector('th.today,td.today,.tdy');if(th){el.scrollLeft=Math.max(0,th.offsetLeft-el.clientWidth/3);el.dataset.cx='1'}})};
+ const go=()=>{const m=document.getElementById('main');if(!m)return setTimeout(go,300);new MutationObserver(()=>{center();if(Date.now()-S0.t<15000&&mk()===S0.k&&S0.y>0){lock=true;const y=S0.y;window.scrollTo(0,y);requestAnimationFrame(()=>{window.scrollTo(0,y);setTimeout(()=>{lock=false},150)})}}).observe(m,{childList:true})};go()})();
 
 /* ================= 계산 엔진 ================= */
 const load=()=>1+C.ins/100,retR=()=>C.ret/100;
@@ -3416,14 +3424,7 @@ document.getElementById('pinForm').addEventListener('submit',async e=>{e.prevent
 boot();
 }
 
-/* 화면 다시 그릴 때 스크롤 유지: 같은 화면 안에서 버튼을 눌러 다시 그려지면 보던 위치 그대로 (다른 화면으로 가면 맨 위)
-   날짜 칩·월 표는 선택한 날(기본 오늘)이 보이게 가로 스크롤 */
-(function(){const mk=()=>[V.view,V.sv||'',V.mv||'',V.msc||'',V.rptMode||'',V.br||'',V.ym||''].join('|');let S0={y:0,k:'',t:0},lock=false;
- document.addEventListener('click',()=>{S0={y:window.scrollY,k:mk(),t:Date.now()}},true);
- window.addEventListener('scroll',()=>{if(!lock&&Date.now()-S0.t<15000)S0.y=window.scrollY},{passive:true});
- const center=()=>{document.querySelectorAll('#main .dchips').forEach(el=>{const on=el.querySelector('.on');if(on)el.scrollLeft=Math.max(0,on.offsetLeft-el.offsetLeft-(el.clientWidth-on.clientWidth)/2)});
-  document.querySelectorAll('#main .scroll').forEach(el=>{if(el.dataset.cx)return;const th=el.querySelector('th.today,td.today,.tdy');if(th){el.scrollLeft=Math.max(0,th.offsetLeft-el.clientWidth/3);el.dataset.cx='1'}})};
- const go=()=>{const m=document.getElementById('main');if(!m)return setTimeout(go,300);new MutationObserver(()=>{center();if(Date.now()-S0.t<15000&&mk()===S0.k&&S0.y>0){lock=true;const y=S0.y;window.scrollTo(0,y);requestAnimationFrame(()=>{window.scrollTo(0,y);setTimeout(()=>{lock=false},150)})}}).observe(m,{childList:true})};go()})();
+
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
 </body>
